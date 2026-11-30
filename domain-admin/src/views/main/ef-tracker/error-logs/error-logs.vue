@@ -112,6 +112,7 @@
                 :width="col.width"
                 :min-width="col.minWidth"
                 :align="col.align"
+                :label-class-name="isColFiltered(col) ? 'th-filtered' : ''"
                 :show-overflow-tooltip="col.overflow"
               >
                 <template #header>
@@ -141,6 +142,7 @@
                 :width="col.width"
                 :min-width="col.minWidth"
                 :align="col.align"
+                :label-class-name="isColFiltered(col) ? 'th-filtered' : ''"
                 :show-overflow-tooltip="col.overflow"
               >
                 <template #header>
@@ -256,6 +258,13 @@ const filters = reactive({
   http_status: '',
   exclude_error_code: '' // 排除包含该串的错误码（默认不排除任何错误）
 })
+
+// 该列是否设了筛选 → 二级表头(输入框/下拉行)边框高亮(同媒体点击 Tab), 列被横向滚出视野后滚回来也能一眼识别。
+// 按 filterKey 判断而非 type: method 列(type=plain 但表头是下拉筛选)也配了 filterKey, 同样纳入;
+// 顶部"排除错误码"不在表头列上, 不参与高亮
+function isColFiltered(col) {
+  return !!col.filterKey && String(filters[col.filterKey] ?? '').trim() !== ''
+}
 
 // 默认选「近三天」(前天~今天)：不带时间过滤时后端要对整张分区表全表 COUNT，列表要 10s+
 // daysAgo(0)=今天 0 点、daysAgo(2)=前天 0 点；rangeToParams 会对 end 再 +1 天，恰好盖住今天全天
@@ -415,7 +424,7 @@ const DEFAULT_COLUMNS = [
   { key: 'error_message', label: 'error_message', type: 'plain', prop: 'error_message', minWidth: 220, overflow: true },
   { key: 'error_reason', label: 'error_reason', type: 'plain', prop: 'error_reason', minWidth: 180, overflow: true },
   { key: 'endpoint', label: 'endpoint', type: 'plain', prop: 'endpoint', minWidth: 160, overflow: true },
-  { key: 'method', label: 'method', type: 'plain', prop: 'request_method', width: 100, align: 'center' },
+  { key: 'method', label: 'method', type: 'plain', prop: 'request_method', width: 100, align: 'center', filterKey: 'request_method' }, // filterKey: 表头下拉选了值 → 二级表头高亮(isColFiltered)
   { key: 'mid', label: 'mid', type: 'filter', prop: 'mid', filterKey: 'mid', width: 110, align: 'center' },
   { key: 'tid', label: 'tid', type: 'filter', prop: 'tid', filterKey: 'tid', width: 110, align: 'center' },
   { key: 'path_code', label: 'code', type: 'filter', prop: 'path_code', filterKey: 'path_code', width: 100, placeholder: 'code' },
@@ -925,6 +934,16 @@ onUnmounted(() => {
   &::before,
   &::after {
     display: none;
+  }
+}
+
+// 设了筛选的列(isColFiltered): 仅二级表头(输入框/下拉行)蓝色高亮整框, 一级列名行不高亮(同媒体点击 Tab);
+// inset box-shadow 不改盒模型, 不影响列宽与拖动
+:deep(.google-table) {
+  .el-table__header-wrapper {
+    tr:nth-child(2) th.th-filtered {
+      box-shadow: inset 0 0 0 2px #1a73e8;
+    }
   }
 }
 

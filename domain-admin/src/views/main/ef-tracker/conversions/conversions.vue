@@ -125,7 +125,7 @@
             </el-table-column>
             <!-- filter: 表头第二行精确查询输入框 -->
             <el-table-column v-else-if="col.type === 'filter'" :label="col.label" :align="col.align || 'center'">
-              <el-table-column :prop="col.prop" :align="col.align || 'center'" :width="colWidths[col.key]" :min-width="col.minWidth" show-overflow-tooltip>
+              <el-table-column :prop="col.prop" :align="col.align || 'center'" :width="colWidths[col.key]" :min-width="col.minWidth" :label-class-name="isColFiltered(col) ? 'th-filtered' : ''" show-overflow-tooltip>
                 <template #header>
                   <el-input
                     v-model="filters[col.filterKey]"
@@ -142,7 +142,7 @@
             </el-table-column>
             <!-- bool-tag: 应下发 是/否; 表头下拉过滤 -->
             <el-table-column v-else-if="col.type === 'bool-tag'" :label="col.label" align="center">
-              <el-table-column :prop="col.prop" align="center" :width="colWidths[col.key]" :min-width="col.minWidth">
+              <el-table-column :prop="col.prop" align="center" :width="colWidths[col.key]" :min-width="col.minWidth" :label-class-name="isColFiltered(col) ? 'th-filtered' : ''">
                 <template #header>
                   <el-select v-model="filters[col.filterKey]" size="small" clearable placeholder="全部" class="header-filter-input" @change="handleSearch">
                     <el-option label="是" value="true" />
@@ -166,7 +166,7 @@
             </el-table-column>
             <!-- status-chip: 状态码区间着色 + 表头精确过滤 -->
             <el-table-column v-else-if="col.type === 'status-chip'" :label="col.label" align="center">
-              <el-table-column :prop="col.prop" align="center" :width="colWidths[col.key]" :min-width="col.minWidth">
+              <el-table-column :prop="col.prop" align="center" :width="colWidths[col.key]" :min-width="col.minWidth" :label-class-name="isColFiltered(col) ? 'th-filtered' : ''">
                 <template #header>
                   <el-input
                     v-model="filters[col.filterKey]"
@@ -453,6 +453,12 @@ const filters = reactive({
   http_status_code: '',
   should_postback: ''
 })
+
+// 该列是否设了筛选 → 二级表头(输入框/下拉行)边框高亮(同媒体点击 Tab), 列被横向滚出视野后滚回来也能一眼识别。
+// 按 filterKey 判断而非 type: 本页 filter(输入框)/bool-tag(应下发下拉)/status-chip(下发状态输入框) 三种表头过滤列都覆盖
+function isColFiltered(col) {
+  return !!col.filterKey && String(filters[col.filterKey] ?? '').trim() !== ''
+}
 
 // 默认选「近三天」(前天~今天)：不带时间过滤时后端要对整张分区表全表 COUNT，列表要 10s+
 // daysAgo(0)=今天 0 点、daysAgo(2)=前天 0 点；rangeToParams 会对 end 再 +1 天，恰好盖住今天全天
@@ -873,6 +879,16 @@ onUnmounted(() => {
   &::before,
   &::after {
     display: none;
+  }
+}
+
+// 设了筛选的列(isColFiltered): 仅二级表头(输入框/下拉行)蓝色高亮整框, 一级列名行不高亮(同媒体点击 Tab);
+// inset box-shadow 不改盒模型, 不影响列宽与拖动
+:deep(.google-table) {
+  .el-table__header-wrapper {
+    tr:nth-child(2) th.th-filtered {
+      box-shadow: inset 0 0 0 2px #1a73e8;
+    }
   }
 }
 
