@@ -71,8 +71,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="跳转链接(Goto 跳转地址,如 https://eco.tsavros.com/cf/click/1)">
-              <el-input v-model="form.link" placeholder="https://eco.tsavros.com/cf/click/1" />
+            <el-form-item label="跳转链接(EFT 点击短链,如 https://s3.rapidsupplys.com/e/click/1)">
+              <el-input v-model="form.link" placeholder="https://s3.rapidsupplys.com/e/click/1" />
             </el-form-item>
           </el-col>
         </el-row>

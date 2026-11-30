@@ -43,8 +43,10 @@ export function fromDisplayHtml(html, lpBase = GIFT_LP_BASE) {
   out = out.replace(/<br>/g, '<br/>')
   out = out.replace(/<img([^>]*[^/])>/g, '<img$1/>')
   // 编辑器里新加的跳转链接(createLink 只生成裸 href): 还原成产品内链标准形式,
-  // 与正文已有内链一致(线上点击走 Goto → clickflare 长链 → 当前窗口打开)
-  out = out.replace(/<a href="([^"]*\/cf\/click\/[^"]*)">/g,
+  // 与正文已有内链一致(线上点击走 Goto → 同序号隐藏锚点 → EFT 短链 → 当前窗口打开)。
+  // 同时认 EFT 格式 /e/click/ 与历史格式 /cf/click/: 页面 Goto() 两种都按序号路由, 这里不转的话
+  // EFT 格式的新链接会以纯 <a href> 存储, 绕过锚点拿不到引导脚本追加的参数
+  out = out.replace(/<a href="([^"]*\/(?:cf|e)\/click\/[^"]*)">/g,
     (m, url) => "<a class='product_link' onclick='Goto(\"" + url + "\")'>")
   // 产品内链: 浏览器把单引号属性序列化成双引号+&quot;, 还原成原始写法。
   // 用"原地改写这两个属性"而不是重建整个标签: 编辑操作可能给 <a> 加上别的属性
