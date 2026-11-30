@@ -2,7 +2,7 @@
   <div class="lp-gift-panel">
     <div class="header">
       <div class="title">{{ pageTitle }}</div>
-      <div class="desc">{{ pageDesc }}</div>
+      <div class="desc">{{ pageDesc }}页面: <a class="page-link" :href="pageUrl" target="_blank" rel="noopener">{{ pageUrl }}</a></div>
       <div class="actions">
         <el-button @click="openConfig">页面配置</el-button>
         <el-button @click="unifyVisible = true">统一字号</el-button>
@@ -243,7 +243,7 @@ import {
 import LpVisualEditor from './LpVisualEditor.vue'
 import { GIFT_LP_BASE, GIFT7_LP_BASE } from '../gift-html'
 
-// 实例选择: 'gift'=清单页LP v6(默认, 传不传 prop 行为不变) | 'gift7'=清单页LP v7(独立数据)
+// 实例选择: 'gift'=清单页LP v2(eft)(默认, 传不传 prop 行为不变) | 'gift7'=清单页LP v1(eft)(独立数据)
 const props = defineProps({
   page: { type: String, default: 'gift' }
 })
@@ -251,10 +251,12 @@ const props = defineProps({
 const isV7 = props.page === 'gift7'
 // 可视化编辑器引用的线上静态页地址(CSS + 相对图片补全), 按版本区分, 互不影响
 const lpBase = isV7 ? GIFT7_LP_BASE : GIFT_LP_BASE
-const pageTitle = isV7 ? '清单页LP · v1(eft)' : '清单页LP · v6'
+const pageTitle = isV7 ? '清单页LP · v1(eft)' : '清单页LP · v2(eft)'
 const pageDesc = isV7
-  ? '管理清单页的板块标题、正文内容、图片视频、跳转链接与排序,保存后 LP 立即生效(eft 电商 v1, eftracker 投放, 与 v6 数据完全独立)。页面: https://pro2.vorlark.com/s3/1/ecomlistical/v1/'
-  : '管理清单页的板块标题、正文内容、图片视频、跳转链接与排序,保存后 LP 立即生效。页面: pro2.winrab.com/s2/1/ecomlistical/v6/'
+  ? '管理清单页的板块标题、正文内容、图片视频、跳转链接与排序,保存后 LP 立即生效(eft 电商 v1, eftracker 投放, 与 v2(eft) 数据完全独立)。'
+  : '管理清单页的板块标题、正文内容、图片视频、跳转链接与排序,保存后 LP 立即生效(eft 电商 v2, eftracker 投放)。'
+// 线上页面地址: 复用可视化编辑器的 lpBase(单一来源, 不在描述里重复写死), 模板中以链接展示, 新窗口打开查看
+const pageUrl = lpBase + '/'
 
 // 本实例使用的接口集合(两套数据互不影响)
 const api = isV7
@@ -425,7 +427,7 @@ async function handleSave() {
       media_type: Number(f.media_type) || 1, media_url: f.media_url, media_style: f.media_style || '',
       content: f.content, link: f.link, sold_out: f.soldOutBool ? 1 : 0, enabled: f.enabledBool ? 1 : 0
     }
-    // 标题下描述: 仅 v7 支持(v6 接口无此字段, 不下发避免歧义)
+    // 标题下描述: 仅 v1(eft) 支持(v2(eft) 接口无此字段, 不下发避免歧义)
     if (isV7) {
       payload.subtitle = f.subtitle || ''
       payload.subtitle_size = f.subtitle_size || null // 清空/null = 页面默认 18px
@@ -516,6 +518,8 @@ onMounted(async () => {
 .header { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
 .header .title { font-size: 16px; font-weight: 600; }
 .header .desc { color: #909399; font-size: 12px; flex: 1; min-width: 260px; }
+.header .desc .page-link { color: var(--el-color-primary); text-decoration: none; word-break: break-all; }
+.header .desc .page-link:hover { text-decoration: underline; }
 .no-media { color: #c0c4cc; font-size: 12px; }
 .media-line { margin-top: 8px; }
 .media-path { color: #909399; font-size: 12px; margin-top: 4px; word-break: break-all; }

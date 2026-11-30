@@ -45,8 +45,8 @@ export function uploadLpMedia(formData) {
 
 
 /**
- * Gift LP(礼品清单页)接口(对应 domain-api src/router/lp.router.js 的 /gift/* 路由)
- * 静态页部署在 pro2.winrab.com/s2/1/ecomlistical/, 数据表 lp_gift_products / lp_gift_page_config
+ * Gift LP(清单页LP v2(eft))接口(对应 domain-api src/router/lp.router.js 的 /gift/* 路由)
+ * 静态页部署在 pro2.winrab.com/s3/1/ecomlistical/v2/(eft 投放), 数据表 lp_gift_products / lp_gift_page_config
  */
 
 // 产品列表(按 sort 排序)
@@ -90,8 +90,8 @@ export function updateGiftConfig(data) {
 
 
 /**
- * 清单页LP v7 接口(独立数据, 与 v6/gift 互不影响)
- * 静态页部署在 pro2.winrab.com/s2/1/ecomlistical/v7/, 数据表 lp_gift7_products / lp_gift7_page_config
+ * 清单页LP v1(eft) 接口(独立数据, 与 v2(eft)/gift 互不影响)
+ * 静态页部署在 pro2.winrab.com/s3/1/ecomlistical/v1/(eft 投放), 数据表 lp_gift7_products / lp_gift7_page_config
  */
 
 export function getGift7Products() {
