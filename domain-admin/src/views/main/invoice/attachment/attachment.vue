@@ -81,13 +81,15 @@
         <div class="currency-amount">{{ formatCurrency(amount) }}</div>
       </template>
 
-      <!-- 2. 文件名 -->
+      <!-- 2. 文件名(点击在页内弹窗预览, 不再新窗口; 保留 href/target 供右键"新标签页打开") -->
       <template #filename="{destination, filename}">
         <!-- <el-link :href="destination" target="_blank">{{ filename }}</el-link> -->
         <a
           :href="destination"
           target="_blank"
+          rel="noopener"
           style="color: #409EFF;text-decoration: underline;"
+          @click.prevent="openFileInDialog({ destination, filename })"
           >{{ filename }}</a
         >
       </template>
@@ -186,7 +188,7 @@
             <template v-if="scope.statements && scope.statements.length > 0">
               <div class="file-preview-list">
                 <template v-for="(sta, idx) in scope.statements" :key="sta.id">
-                  <div v-if="idx < 3" class="file-preview-item clickable" @click.stop="openFileInNewWindow(sta)">
+                  <div v-if="idx < 3" class="file-preview-item clickable" @click.stop="openFileInDialog(sta)">
                     <el-image
                       v-if="isImage(sta.mimetype)"
                       :src="getFileUrl(sta.destination, sta.filename)"
@@ -201,7 +203,7 @@
                     <div v-else class="file-type-icon">{{ getFileExt(sta.filename) }}</div>
                   </div>
                 </template>
-                <span v-if="scope.statements.length > 3" class="file-more clickable" @click.stop="openFileInNewWindow(scope.statements[0])">+{{ scope.statements.length - 3 }}</span>
+                <span v-if="scope.statements.length > 3" class="file-more clickable" @click.stop="openFileInDialog(scope.statements[0])">+{{ scope.statements.length - 3 }}</span>
               </div>
             </template>
             <span v-else class="upload-hint" data-text="双击上传对账单"></span>
@@ -398,6 +400,30 @@
         </div>
       </div>
     </teleport>
+
+    <!-- 发票文件页内预览弹窗(不再新窗口): 图片直接展示, PDF 用 iframe 走浏览器原生渲染;
+         固定高度 + 弹性布局, 顶边距 4vh + 82vh < 100vh, 任何视口下都不出滚动条; destroy-on-close 关闭即卸载 iframe -->
+    <el-dialog
+      v-model="fileViewer.visible"
+      :title="fileViewer.filename"
+      width="86%"
+      top="4vh"
+      style="max-width: 1400px;"
+      class="file-viewer-dialog"
+      destroy-on-close
+    >
+      <div class="file-viewer-body">
+        <img v-if="fileViewer.kind === 'image'" :src="fileViewer.url" :alt="fileViewer.filename" class="file-viewer-img" />
+        <iframe v-else-if="fileViewer.kind === 'pdf'" :src="fileViewer.url" class="file-viewer-pdf" title="PDF preview" />
+        <div v-else class="file-viewer-other">
+          该文件类型不支持页内预览，请 <a :href="fileViewer.url" target="_blank" rel="noopener">在新窗口打开</a>
+        </div>
+      </div>
+      <template #footer>
+        <a class="viewer-open-new" :href="fileViewer.url" target="_blank" rel="noopener">在新窗口打开</a>
+        <el-button @click="fileViewer.visible = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -969,13 +995,24 @@ function refreshPreviewFiles() {
 }
 
 function previewFile(file) {
-  const url = getFileUrl(file.destination, file.filename)
-  if (url) window.open(url, '_blank')
+  // 对账单下拉面板的"预览"与列内缩略图保持一致, 走页内弹窗(本页 preview.type 只有 statement 一种)
+  openFileInDialog(file)
 }
 
-function openFileInNewWindow(file) {
+// 文件页内预览弹窗(替代新窗口; 发票文件名列 + 对账单列共用): 图片直接展示, PDF 用 iframe 走浏览器原生渲染,
+// 其他类型给出新窗口入口。文件名列的插槽只有 destination/filename 没有 mimetype, 类型按扩展名推断; 有 mimetype 时优先用 mimetype
+const fileViewer = reactive({ visible: false, url: '', filename: '', kind: 'other' }) // kind: image | pdf | other
+const IMG_EXT = /\.(jpe?g|png|gif|webp|bmp|svg|avif)$/i
+function openFileInDialog(file) {
   const url = getFileUrl(file.destination, file.filename)
-  if (url) window.open(url, '_blank')
+  if (!url) return
+  const name = file.filename || ''
+  const isImg = file.mimetype ? file.mimetype.startsWith('image/') : IMG_EXT.test(name)
+  const isPdf = file.mimetype === 'application/pdf' || /\.pdf$/i.test(name)
+  fileViewer.url = url
+  fileViewer.filename = name
+  fileViewer.kind = isImg ? 'image' : isPdf ? 'pdf' : 'other'
+  fileViewer.visible = true
 }
 
 async function downloadFile(file) {
@@ -1758,6 +1795,29 @@ onUnmounted(() => {
 
 :deep(.el-autocomplete-suggestion__wrap) {
   max-height: 264px !important;
+}
+
+/* 发票文件页内预览弹窗: 固定高度 + 弹性布局。顶边距 4vh + 弹窗 82vh < 100vh, 任何视口高度下都不会把
+   遮罩层撑出滚动条; 去掉 EP 默认 margin-bottom:50px。header/footer 不收缩, body 弹性填充, 图片/iframe 自适应 */
+:deep(.file-viewer-dialog) {
+  height: 82vh;
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+:deep(.file-viewer-dialog .el-dialog__header),
+:deep(.file-viewer-dialog .el-dialog__footer) { flex-shrink: 0; }
+:deep(.file-viewer-dialog .el-dialog__body) { flex: 1; min-height: 0; padding: 10px 16px; display: flex; flex-direction: column; }
+.file-viewer-body { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
+.file-viewer-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.file-viewer-pdf { width: 100%; height: 100%; border: 0; }
+.file-viewer-other { color: #909399; font-size: 14px; }
+.viewer-open-new {
+  margin-right: 12px;
+  font-size: 13px;
+  color: var(--el-color-primary);
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
 }
 
 /* 客户下拉项：全称加粗居左，简称灰色居右 */
