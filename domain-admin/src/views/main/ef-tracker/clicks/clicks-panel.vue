@@ -269,7 +269,7 @@
                 <span v-else>-</span>
               </template>
             </el-table-column>
-            <!-- 预览图：仅「有 LP展示(reached_lp)」的行显示该 lander 的缓存截图；点击可大图预览 -->
+            <!-- 预览图：仅「到达过真实 LP」的行显示该 lander 的缓存截图(cloak 只进安全页的不显示)；点击可大图预览 -->
             <el-table-column
               v-else-if="col.type === 'screenshot'"
               :width="col.width"
@@ -278,7 +278,7 @@
             >
               <template #default="{ row }">
                 <el-image
-                  v-if="row.funnel?.reached_lp && shotOf(row.lid).screenshot_url && shotOf(row.lid).screenshot_status === 'success'"
+                  v-if="showShotFor(row) && shotOf(row.lid).screenshot_url && shotOf(row.lid).screenshot_status === 'success'"
                   class="click-shot"
                   :src="getFullImageUrl(shotOf(row.lid).screenshot_url)"
                   :preview-src-list="[getFullImageUrl(shotOf(row.lid).screenshot_url)]"
@@ -621,12 +621,25 @@ function shotOf(lid) {
   return screenshotMap[lid] || {}
 }
 
-// 列表加载后，对「有 LP展示(reached_lp)」的行按 lid 去重批量取缓存截图，填充 screenshotMap
+// 该行是否应显示真实 LP 预览图（2026-12-02）：要求「到达过真实 LP」。
+// cloak 场景: Go 302 到真实 LP URL(lid=真实 LP), PHP cloak 判定中文/非移动时吐 safe.html——
+// 同一 URL 同一 lid, 安全页脚本 /visit 上报 lid=真实 LP、lp_type=2(docs/47 设计), 后端 funnel 给
+// reached_lp=true + reached_lp_safe=true + reached_lp_real=false。用户实际看到的是安全页,
+// 若只看 reached_lp 会显示真实 LP 的截图, 视觉误导(线上已实证: 只进安全页的点击显示 LP 预览图)。
+// 兼容老后端: 无 reached_lp_real/reached_lp_safe 字段时(undefined)按原逻辑 reached_lp 判定。
+function showShotFor(row) {
+  const f = row?.funnel
+  if (!f?.reached_lp || row.lid == null) return false
+  if (f.reached_lp_real === undefined && f.reached_lp_safe === undefined) return true
+  return f.reached_lp_real === true
+}
+
+// 列表加载后，对「到达过真实 LP」的行按 lid 去重批量取缓存截图，填充 screenshotMap
 async function fetchScreenshots() {
   const lids = []
   const seen = new Set()
   for (const row of tableData.value) {
-    if (row?.funnel?.reached_lp && row.lid != null && !seen.has(row.lid)) {
+    if (showShotFor(row) && !seen.has(row.lid)) {
       seen.add(row.lid)
       lids.push(row.lid)
     }
