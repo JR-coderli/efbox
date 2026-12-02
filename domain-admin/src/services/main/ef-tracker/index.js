@@ -98,6 +98,13 @@ export function getRecentPathCodes(params = {}) {
   return query('/query/path-codes', params)
 }
 
+// 6.7 实体名称模糊建议 —— /query/entity-suggest(2026-12-02, 媒体点击页 Tracker/Offer/Lander_name 列表头搜索框)
+// params: { type(必填 tracker|offer|lander), kw(name 包含, 空=最近创建), limit(默认20上限50) }
+// 返回 { type, count, list: [{ id, name }] }——点选后前端按 id 走 tid/oid/lid 精确过滤
+export function getEntitySuggest(params = {}) {
+  return query('/query/entity-suggest', params)
+}
+
 // 6.6 tracker 一键总览 —— /query/tracker-overview(2026-11-20, 日志页「图表」tab)
 // 输入投放 code 一次返回全部: paths[](条件组按id升序在前+保底组殿后: 条件配置/LP/Offer池/形态/
 // 老用户开关/counts{clicks,reached_lp,lp_click,converted,sent,deducted,lead_sent})、

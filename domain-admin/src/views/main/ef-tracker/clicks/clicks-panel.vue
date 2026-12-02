@@ -253,7 +253,34 @@
               :prop="col.prop"
               :min-width="col.minWidth"
               :show-overflow-tooltip="col.overflow"
+              :label-class-name="isColFiltered(col) ? 'th-filtered' : ''"
             >
+              <template #header>
+                <!-- suggest='entity'(Tracker/Offer/Lander_name 列, 2026-12-02)：表头输入框按名称模糊建议
+                     (/query/entity-suggest), 点选后按 id 走 tid/oid/lid 精确过滤; 输入框显示名称, filters 存 id。
+                     el-autocomplete debounce=300 节流; 用户清空输入 = 清掉对应 id 过滤。 -->
+                <el-autocomplete
+                  v-if="col.suggest === 'entity'"
+                  v-model="nameInputs[col.nameKey]"
+                  size="small"
+                  :fetch-suggestions="(qs, cb) => fetchEntitySuggest(col, qs, cb)"
+                  :debounce="300"
+                  :placeholder="col.label"
+                  clearable
+                  popper-class="clicks-code-popper"
+                  class="header-filter-input"
+                  @keyup.enter="onEntityEnter(col)"
+                  @clear="onEntityClear(col)"
+                  @select="(item) => onEntitySelect(col, item)"
+                >
+                  <template #default="{ item }">
+                    <div class="recent-code-item">
+                      <span class="recent-code-value entity-name">{{ item.name }}</span>
+                      <span class="recent-code-time">#{{ item.id }}</span>
+                    </div>
+                  </template>
+                </el-autocomplete>
+              </template>
               <template #default="{ row }">
                 <span>{{ row.names?.[col.nameKey] || '-' }}</span>
               </template>
@@ -383,7 +410,7 @@ import useSystemStore from '@/stores/main/system/system'
 // keyword 关键词搜索框已于 2026-11-11 移除：6 列 ILIKE 模糊扫性能差，且全部字段已有
 // 表头专属精确查询框（campaign/adset/creative/ip/两个 click_id），keyword 无独占价值。
 // 后端 keyword 参数保留（对外 API 兼容），仅前端不再提供入口。
-import { getClicks, getEfLanderScreenshots, getClicksTimeline, getRecentPathCodes } from '@/services/main/ef-tracker'
+import { getClicks, getEfLanderScreenshots, getClicksTimeline, getRecentPathCodes, getEntitySuggest } from '@/services/main/ef-tracker'
 import { BASE_URL } from '@/services/request/config'
 import SparkMD5 from 'spark-md5'
 import CellLoading from './cell-loading.vue'
@@ -448,8 +475,15 @@ function onFilterInput(col, v) {
 }
 
 // 该列是否设了筛选 → 二级表头(输入框行)边框高亮, 列被横向滚出视野后滚回来也能一眼识别
+// names 列(suggest='entity')看独立的 entityIds
 function isColFiltered(col) {
-  return col.type === 'filter' && col.filterKey && String(filters[col.filterKey] ?? '').trim() !== ''
+  if (col.type === 'filter') {
+    return col.filterKey && String(filters[col.filterKey] ?? '').trim() !== ''
+  }
+  if (col.type === 'names' && col.suggest === 'entity') {
+    return String(entityIds[col.nameKey] ?? '').trim() !== ''
+  }
+  return false
 }
 
 // ===== 第一行表头（列名行）自定义列宽拖动（事件委托实现）=====
@@ -795,9 +829,10 @@ const DEFAULT_COLUMNS = [
   { key: 'lid', label: 'lid', type: 'filter', prop: 'lid', filterKey: 'lid', digits: true, width: 110, align: 'center', defaultHidden: true },
   { key: 'cost', label: 'cost', type: 'plain', prop: 'cost', width: 100, align: 'right', cellClass: 'col-money' },
   { key: 'names.media', label: 'Media_name', type: 'names', nameKey: 'media', prop: 'names.media', minWidth: 110, overflow: true },
-  { key: 'names.tracker', label: 'Tracker_name', type: 'names', nameKey: 'tracker', prop: 'names.tracker', minWidth: 210, overflow: true },
-  { key: 'names.lander', label: 'Lander_name', type: 'names', nameKey: 'lander', prop: 'names.lander', minWidth: 210, overflow: true },
-  { key: 'names.offer', label: 'Offer_name', type: 'names', nameKey: 'offer', prop: 'names.offer', minWidth: 210, overflow: true },
+  // suggest='entity'(2026-12-02): 表头第二行放名称搜索框, 下拉建议来自 /query/entity-suggest, 点选按 tid/oid/lid 精确过滤
+  { key: 'names.tracker', label: 'Tracker_name', type: 'names', nameKey: 'tracker', prop: 'names.tracker', minWidth: 210, overflow: true, suggest: 'entity' },
+  { key: 'names.lander', label: 'Lander_name', type: 'names', nameKey: 'lander', prop: 'names.lander', minWidth: 210, overflow: true, suggest: 'entity' },
+  { key: 'names.offer', label: 'Offer_name', type: 'names', nameKey: 'offer', prop: 'names.offer', minWidth: 210, overflow: true, suggest: 'entity' },
   // suggest='recent'：表头输入框聚焦时弹出最近创建的 5 个 code 快捷面板(/query/path-codes)
   { key: 'path_code', label: 'code', type: 'filter', prop: 'path_code', filterKey: 'path_code', suggest: 'recent', width: 140, overflow: true, defaultHidden: true },
   // campaign_name/adset_name/creative_name/ip_address：2026-09-03 接口新增的专属查询串 → 表头过滤列;
@@ -958,6 +993,49 @@ function fetchRecentPathCodes(qs, cb) {
     })
 }
 
+// ===== Tracker/Offer/Lander_name 三列的名称搜索框(2026-12-02) =====
+// 点击行只有 tid/oid/lid 没有名称, 所以"按名称搜"= 先把名称片段解析成 id 再精确过滤。
+//   nameInputs: 输入框显示的名称; entityIds: 名称框选中的 id(独立状态, **不写 filters.tid/oid/lid**——
+//   那三个是 tid/oid/lid 数字列输入框的 v-model, 写了会串到数字框里); buildParams 时把 entityIds 合并进 tid/oid/lid。
+//   两边都填时名称框优先(用户更可能以名称为主)。下拉建议来自 /query/entity-suggest, el-autocomplete debounce=300。
+const ENTITY_FILTER_KEY = { tracker: 'tid', offer: 'oid', lander: 'lid' }
+const nameInputs = reactive({ tracker: '', offer: '', lander: '' })
+const entityIds = reactive({ tracker: '', offer: '', lander: '' })
+
+function fetchEntitySuggest(col, qs, cb) {
+  const kw = String(qs || '').trim()
+  getEntitySuggest({ type: col.nameKey, kw, limit: 20 })
+    .then(res => cb((res?.list || []).map(r => ({ value: r.name, id: r.id, name: r.name }))))
+    .catch(() => cb([]))
+}
+function applyEntity(col, item) {
+  nameInputs[col.nameKey] = item.name
+  entityIds[col.nameKey] = String(item.id)
+  handleSearch()
+}
+function onEntitySelect(col, item) { applyEntity(col, item) }
+// 回车不点选: 取当前输入的第一条建议; 没有建议则不过滤该维度
+function onEntityEnter(col) {
+  const kw = String(nameInputs[col.nameKey] || '').trim()
+  if (!kw) {
+    entityIds[col.nameKey] = ''
+    handleSearch()
+    return
+  }
+  getEntitySuggest({ type: col.nameKey, kw, limit: 1 })
+    .then(res => {
+      const first = res?.list?.[0]
+      if (first) applyEntity(col, first)
+      else entityIds[col.nameKey] = ''
+    })
+    .finally(() => handleSearch())
+}
+function onEntityClear(col) {
+  nameInputs[col.nameKey] = ''
+  entityIds[col.nameKey] = ''
+  handleSearch()
+}
+
 function buildParams() {
   const p = {
     page: pagination.page,
@@ -965,9 +1043,10 @@ function buildParams() {
     tz: tz.value
   }
   if (filters.mid) p.mid = filters.mid
-  if (filters.tid) p.tid = filters.tid
-  if (filters.oid) p.oid = filters.oid
-  if (filters.lid) p.lid = filters.lid
+  // 名称搜索框(entityIds)与 tid/oid/lid 数字框(filters)都映射到同一查询串, 名称框优先
+  p.tid = entityIds.tracker || filters.tid || undefined
+  p.oid = entityIds.offer || filters.oid || undefined
+  p.lid = entityIds.lander || filters.lid || undefined
   if (filters.path_code) p.path_code = filters.path_code
   // 两个 click_id 走专用精确查询串（避免 keyword 模糊扫多列，性能更好）
   if (filters.media_click_id) p.media_click_id = filters.media_click_id
@@ -1947,6 +2026,14 @@ function renderTimelineChart() {
   .recent-code-time {
     font-size: 11px;
     color: #9aa0a6;
+  }
+
+  /* entity 名称建议(Tracker/Offer/Lander_name 列, 2026-12-02): 名称用正文字体不用等宽, 超长截断+悬浮全名 */
+  .entity-name {
+    font-family: inherit;
+    max-width: 360px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 </style>
