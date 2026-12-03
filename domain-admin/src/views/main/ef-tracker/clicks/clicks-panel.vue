@@ -156,8 +156,16 @@
                 </div>
               </template>
               <template #default="{ row }">
+                <!-- 老用户描框(2026-12-03 改版, 用户要求与 cloak 同款): 命中老用户重定向(is_returning=1)时整条漏斗链外
+                     蓝色描框 + 顶部可点击标签"老用户"(点击 = funnel_step=returning 筛选)。框全程——它影响的是起点决策 -->
+                <span v-if="row.funnel" class="returning-group" :class="{ 'is-returning': row.is_returning === 1 }">
+                  <span
+                    v-if="row.is_returning === 1"
+                    class="cloak-label returning-label funnel-clickable"
+                    data-tip="老用户: 命中老用户重定向, 送到指定 LP+Offer(不参与正常加权)。点击筛选全部老用户点击"
+                    @click="filterByFunnelStep('returning')"
+                  >老用户</span>
                 <div
-                  v-if="row.funnel"
                   class="funnel-chain"
                   @mouseover="onStepOver"
                   @mousemove="onStepMove"
@@ -191,9 +199,14 @@
                     <!-- 路径1：媒体点击 › LP展示 › LP点击 › 转化 › 下发（Lead/Sales 并行结果单节点合并展示）-->
                     <span class="funnel-step fs-ok" :data-tip="stepBoolTitle('媒体点击', true, row.created_at)">媒体点击</span>
                     <span class="funnel-arrow">›</span>
-                    <!-- 真实/未分类都按原节点亮起; 安全页仅在 LP 两段外描框并标注 cloak -->
+                    <!-- 真实/未分类都按原节点亮起; 安全页仅在 LP 两段外描框并标注 cloak(标签可点击 = 筛 funnel_step=lp_visit_safe) -->
                     <span class="lp-stage-group" :class="{ 'is-cloak': isCloakFunnel(row.funnel) }">
-                      <span v-if="isCloakFunnel(row.funnel)" class="cloak-label">cloak拦截:安全页</span>
+                      <span
+                        v-if="isCloakFunnel(row.funnel)"
+                        class="cloak-label funnel-clickable"
+                        data-tip="cloak 拦截: 用户被送到安全页(未看到真实 LP)。点击筛选全部被拦截的点击"
+                        @click="filterByFunnelStep('lp_visit_safe')"
+                      >cloak拦截:安全页</span>
                       <span
                         class="funnel-step"
                         :class="[stepBoolClass(row.funnel.reached_lp), 'funnel-clickable']"
@@ -224,7 +237,79 @@
                     >{{ dispatchLabel(row.funnel) }}</span>
                   </template>
                 </div>
+                </span>
                 <span v-else>-</span>
+              </template>
+            </el-table-column>
+            <!-- 浏览器语言(2026-12-03, docs/56): 单元格显示主语言, 悬浮显示原始 Accept-Language; 表头第二行精确筛选 -->
+            <el-table-column
+              v-else-if="col.type === 'language'"
+              :prop="col.prop"
+              :width="col.width"
+              :align="col.align"
+              :label-class-name="isColFiltered(col) ? 'th-filtered' : ''"
+            >
+              <template #header>
+                <!-- 按中文名或语言码模糊建议(12-03), 点选按代码精确过滤; 输入任意 2~3 字母回车也按代码过滤(不限列表) -->
+                <el-autocomplete
+                  v-model="languageInput"
+                  size="small"
+                  :fetch-suggestions="fetchLanguageSuggest"
+                  :debounce="200"
+                  :placeholder="col.label"
+                  clearable
+                  popper-class="clicks-code-popper"
+                  class="header-filter-input"
+                  @keyup.enter="onLanguageEnter"
+                  @clear="onLanguageClear"
+                  @select="onLanguageSelect"
+                >
+                  <template #default="{ item }">
+                    <div class="recent-code-item">
+                      <span class="recent-code-value">{{ item.name }}</span>
+                      <span class="recent-code-time">{{ item.code }}</span>
+                    </div>
+                  </template>
+                </el-autocomplete>
+              </template>
+              <template #default="{ row }">
+                <span v-if="row.language" :title="row.accept_language || row.language">{{ row.language }} - {{ languageName(row.language) }}</span>
+                <span v-else class="lang-empty" title="请求未带 Accept-Language（非浏览器客户端特征）">-</span>
+              </template>
+            </el-table-column>
+            <!-- 国家(2026-12-03, docs/56): 单元格显示中文国家名, 悬浮显示 ISO 代码; 表头输入按中文名/代码模糊建议, 点选按代码过滤 -->
+            <el-table-column
+              v-else-if="col.type === 'country'"
+              :prop="col.prop"
+              :width="col.width"
+              :align="col.align"
+              :label-class-name="isColFiltered(col) ? 'th-filtered' : ''"
+            >
+              <template #header>
+                <el-autocomplete
+                  v-model="countryInput"
+                  size="small"
+                  :fetch-suggestions="fetchCountrySuggest"
+                  :debounce="200"
+                  :placeholder="col.label"
+                  clearable
+                  popper-class="clicks-code-popper"
+                  class="header-filter-input"
+                  @keyup.enter="onCountryEnter"
+                  @clear="onCountryClear"
+                  @select="onCountrySelect"
+                >
+                  <template #default="{ item }">
+                    <div class="recent-code-item">
+                      <span class="recent-code-value">{{ item.name }}</span>
+                      <span class="recent-code-time">{{ item.code }}</span>
+                    </div>
+                  </template>
+                </el-autocomplete>
+              </template>
+              <template #default="{ row }">
+                <span v-if="row.country" :title="row.country">{{ row.country }} - {{ regionName(row.country) }}</span>
+                <span v-else class="lang-empty" title="未经 Cloudflare 的请求（本机/监控）无国家信息">-</span>
               </template>
             </el-table-column>
             <!-- 总用时（媒体点击 → 最远已完成步骤的时间差）-->
@@ -468,7 +553,9 @@ const filters = reactive({
   campaign_name: '',    // 表头精确查询：广告系列名（2026-09-03 接口新增的专属查询串）
   adset_name: '',       // 表头精确查询：广告组名（同上）
   creative_name: '',    // 表头精确查询：广告创意名（同上）
-  ip_address: ''        // 表头查询：客户端 IP（2026-11-11 起模糊, 可搜网段前缀）
+  ip_address: '',        // 表头查询：客户端 IP（2026-11-11 起模糊, 可搜网段前缀）
+  language: '',          // 表头精确：浏览器主语言(zh/en, 后端大小写不敏感, docs/56)
+  country: ''            // 表头精确：IP 国家(US/CN, 后端大小写不敏感, docs/56)
 })
 
 // 表头过滤输入框统一入口：digits 列（mid/tid/oid/lid）只保留数字，其余原样
@@ -795,7 +882,7 @@ function onStepOut(e) {
 const funnelStepFilter = ref('') // '' = 不按漏斗步骤过滤
 
 // 步骤值 → 中文标签（筛选指示条显示用）
-const FUNNEL_STEP_LABEL = { lp_visit: 'LP展示', lp_click: 'LP点击', converted: '转化', postback: '下发', direct: '直跳Offer' }
+const FUNNEL_STEP_LABEL = { lp_visit: 'LP展示', lp_visit_safe: 'cloak拦截:安全页', lp_click: 'LP点击', converted: '转化', postback: '下发', direct: '直跳Offer', returning: '老用户' }
 const funnelStepLabel = computed(() => FUNNEL_STEP_LABEL[funnelStepFilter.value] || funnelStepFilter.value)
 
 function filterByFunnelStep(step) {
@@ -814,6 +901,11 @@ const DEFAULT_COLUMNS = [
   { key: 'id', label: 'ID', type: 'plain', prop: 'id', width: 80, align: 'center' },
   { key: 'created_at', label: '创建时间', type: 'time', prop: 'created_at', width: 200 },
   { key: 'ip', label: 'ip', type: 'filter', prop: 'ip_address', filterKey: 'ip_address', minWidth: 140, overflow: true, defaultHidden: true },
+  // 浏览器语言(2026-12-03, docs/56): 主语言小写(zh/en/...), 表头可精确筛选(后端 language 参数大小写不敏感); 悬浮显示原始 Accept-Language
+  { key: 'language', label: '语言', type: 'language', prop: 'language', filterKey: 'language', width: 120, align: 'center', defaultHidden: true },
+  // 国家(2026-12-03, docs/56): 单元格显示中文国家名(悬浮代码); 表头 el-autocomplete 按中文名或 ISO 代码模糊建议,
+  // 点选按代码精确过滤(后端 country 参数大小写不敏感)。名称来自浏览器原生 Intl.DisplayNames(["zh"]), 无需数据表
+  { key: 'country', label: '国家', type: 'country', prop: 'country', filterKey: 'country', width: 150, align: 'center', defaultHidden: true },
   { key: 'funnel', label: '漏斗', type: 'funnel', minWidth: 400, align: 'center' }, // 400: cloak 描框略增宽, 其余保持原布局
   { key: 'total_time', label: '总用时', type: 'duration', width: 90, align: 'center' },
   { key: 'preview_img', label: '预览图', type: 'screenshot', width: 120, align: 'center' },
@@ -992,6 +1084,136 @@ function fetchRecentPathCodes(qs, cb) {
     })
 }
 
+
+// ===== 国家列(2026-12-03, docs/56): 中文名显示 + 按中文名/代码模糊建议 =====
+// ISO 3166-1 alpha-2 全集(249 个, 稳定标准, 内嵌); 中文名运行时用浏览器原生 Intl.DisplayNames(["zh"]) 翻译
+// (跟随浏览器 CLDR 更新, 不硬编码名称表)。Intl 对 CF 的特殊码 "T1"(Tor) 会抛错, 一律 try/catch 回退显示原码。
+const ISO_COUNTRY_CODES = [
+  "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", "AT", "AU", "AW",
+  "AX", "AZ", "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN",
+  "BO", "BQ", "BR", "BS", "BT", "BV", "BW", "BY", "BZ", "CA", "CC", "CD", "CF", "CG",
+  "CH", "CI", "CK", "CL", "CM", "CN", "CO", "CR", "CU", "CV", "CW", "CX", "CY", "CZ",
+  "DE", "DJ", "DK", "DM", "DO", "DZ", "EC", "EE", "EG", "EH", "ER", "ES", "ET", "FI",
+  "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GG", "GH", "GI", "GL",
+  "GM", "GN", "GP", "GQ", "GR", "GS", "GT", "GU", "GW", "GY", "HK", "HM", "HN", "HR",
+  "HT", "HU", "ID", "IE", "IL", "IM", "IN", "IO", "IQ", "IR", "IS", "IT", "JE", "JM",
+  "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KP", "KR", "KW", "KY", "KZ", "LA",
+  "LB", "LC", "LI", "LK", "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME",
+  "MF", "MG", "MH", "MK", "ML", "MM", "MN", "MO", "MP", "MQ", "MR", "MS", "MT", "MU",
+  "MV", "MW", "MX", "MY", "MZ", "NA", "NC", "NE", "NF", "NG", "NI", "NL", "NO", "NP",
+  "NR", "NU", "NZ", "OM", "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM", "PN", "PR",
+  "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", "RW", "SA", "SB", "SC", "SD",
+  "SE", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV",
+  "SX", "SY", "SZ", "TC", "TD", "TF", "TG", "TH", "TJ", "TK", "TL", "TM", "TN", "TO",
+  "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE",
+  "VG", "VI", "VN", "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW"
+]
+const regionDisplay = typeof Intl !== "undefined" && Intl.DisplayNames ? new Intl.DisplayNames(["zh"], { type: "region" }) : null
+function regionName(code) {
+  if (!code) return ""
+  if (!regionDisplay) return code
+  try {
+    const n = regionDisplay.of(code)
+    return n && n !== code ? n : code
+  } catch {
+    return code
+  }
+}
+// 语言中文名(12-03 用户要求 "en - 英语" 格式): 同样用 Intl.DisplayNames(type:language); 列里存的是主语言小写(en/zh),
+// 带地区的会显示"美国英语"之类——列里只有主语言, 不会出现。非法码回退原值。
+const languageDisplay = typeof Intl !== "undefined" && Intl.DisplayNames ? new Intl.DisplayNames(["zh"], { type: "language" }) : null
+function languageName(code) {
+  if (!code) return ""
+  if (!languageDisplay) return code
+  try {
+    const n = languageDisplay.of(code)
+    return n && n !== code ? n : code
+  } catch {
+    return code
+  }
+}
+// 语言列建议(12-03): 常见 30 个语言码内嵌(点击表 language 列实际出现的集合; Intl 无枚举 API), 中文名运行时翻译;
+// 用户输入不在列表里的 2~3 字母码按代码直接过滤(回车路径), 不被列表限制
+const LANGUAGE_CODES = ["en","zh","es","fr","de","pt","ja","ko","ru","ar","hi","nl","sv","it","pl","tr","id","vi","th","tl","ms","fa","he","uk","cs","da","fi","no","el","hu","ro"]
+const LANGUAGE_LIST = LANGUAGE_CODES.map(c => ({ code: c, name: languageName(c) }))
+const languageInput = ref("")
+function fetchLanguageSuggest(qs, cb) {
+  const kw = String(qs || "").trim()
+  if (!kw) { cb(LANGUAGE_LIST.filter(l => ["en","zh","es","fr","de","pt","ja","ko","ru","ar"].includes(l.code))); return }
+  const low = kw.toLowerCase()
+  const byName = [], byCode = []
+  for (const l of LANGUAGE_LIST) {
+    if (l.name.includes(kw)) byName.push({ value: l.name, ...l })
+    else if (l.code.startsWith(low) || l.code.includes(low)) byCode.push({ value: l.name, ...l })
+  }
+  cb([...byName, ...byCode].slice(0, 20))
+}
+function applyLanguage(item) {
+  languageInput.value = item.name
+  filters.language = item.code
+  handleSearch()
+}
+function onLanguageSelect(item) { applyLanguage(item) }
+function onLanguageEnter() {
+  const kw = languageInput.value.trim()
+  if (!kw) { onLanguageClear(); return }
+  const low = kw.toLowerCase()
+  // 任意 2~3 字母都按代码过滤(列表外的语言也能搜); 非代码输入取第一条建议
+  if (/^[a-z]{2,3}$/.test(low)) {
+    const nm = languageName(low)
+    applyLanguage({ code: low, name: nm !== low ? nm : low })
+    return
+  }
+  let first = null
+  fetchLanguageSuggest(kw, (list) => { first = list[0] || null })
+  if (first) applyLanguage(first)
+  else { filters.language = ""; handleSearch() }
+}
+function onLanguageClear() {
+  languageInput.value = ""
+  filters.language = ""
+  handleSearch()
+}
+// 预计算 [code, name] 一次, 建议时按"中文名包含 或 代码前缀/包含"过滤, 最多 20 条; 空 = 常用 20 个(按点击量)
+const COUNTRY_LIST = ISO_COUNTRY_CODES.map(c => ({ code: c, name: regionName(c) }))
+const countryInput = ref("")
+function fetchCountrySuggest(qs, cb) {
+  const kw = String(qs || "").trim()
+  if (!kw) { cb(COUNTRY_LIST.filter(c => ["US","CA","GB","AU","DE","FR","JP","BR","MX","IN","CN","KR","IT","ES","NL","SE","NG","ZA","AE","SG"].includes(c.code))); return }
+  const up = kw.toUpperCase()
+  const byName = [], byCode = []
+  for (const c of COUNTRY_LIST) {
+    if (c.name.includes(kw)) byName.push({ value: c.name, ...c })
+    else if (c.code.startsWith(up) || c.code.includes(up)) byCode.push({ value: c.name, ...c })
+  }
+  cb([...byName, ...byCode].slice(0, 20))
+}
+function applyCountry(item) {
+  countryInput.value = item.name
+  filters.country = item.code
+  handleSearch()
+}
+function onCountrySelect(item) { applyCountry(item) }
+// 回车不点选: 输入本身是合法 2 字母代码 → 直接按代码; 否则取第一条建议; 都没有 → 不过滤
+function onCountryEnter() {
+  const kw = countryInput.value.trim()
+  if (!kw) { onCountryClear(); return }
+  const up = kw.toUpperCase()
+  if (up.length === 2 && ISO_COUNTRY_CODES.includes(up)) {
+    applyCountry({ code: up, name: regionName(up) })
+    return
+  }
+  let first = null
+  fetchCountrySuggest(kw, (list) => { first = list[0] || null })
+  if (first) applyCountry(first)
+  else { filters.country = ""; handleSearch() }
+}
+function onCountryClear() {
+  countryInput.value = ""
+  filters.country = ""
+  handleSearch()
+}
+
 // ===== Tracker/Offer/Lander_name 三列的名称搜索框(2026-12-02) =====
 // 点击行只有 tid/oid/lid 没有名称, 所以"按名称搜"= 先把名称片段解析成 id 再精确过滤。
 //   nameInputs: 输入框显示的名称; entityIds: 名称框选中的 id(独立状态, **不写 filters.tid/oid/lid**——
@@ -1055,6 +1277,8 @@ function buildParams() {
   if (filters.adset_name) p.adset_name = filters.adset_name
   if (filters.creative_name) p.creative_name = filters.creative_name
   if (filters.ip_address) p.ip_address = filters.ip_address
+  if (filters.language) p.language = filters.language
+  if (filters.country) p.country = filters.country
   p.with_names = true // 返回 mid/tid/oid/lid 对应的名称（names 字段）
   p.with_funnel = true // 返回归因漏斗（funnel：到达LP / 点击Offer / 转化 / 媒体下发）
   if (funnelStepFilter.value) p.funnel_step = funnelStepFilter.value // 漏斗步骤筛选（点击漏斗徽章设置）
@@ -1798,7 +2022,7 @@ function renderTimelineChart() {
 
 .cloak-label {
   position: absolute;
-  z-index: 1; // 标签向上溢出单元格, 提层级避免被相邻内容压住
+  z-index: 2; // 标签向上溢出单元格, 提层级避免被相邻内容压住(老用户外框 z:1, 内层 cloak 标签要压过它)
   top: -8px;
   left: 50%;
   transform: translateX(-50%);
@@ -1809,6 +2033,35 @@ function renderTimelineChart() {
   line-height: 12px;
   letter-spacing: 0.2px;
   white-space: nowrap;
+
+  // 标签可点击筛选(2026-12-03): 漏斗节点的 .funnel-clickable 只给了 cursor, 这里补 hover 反馈
+  &.funnel-clickable:hover {
+    text-decoration: underline;
+  }
+}
+
+/* 老用户描框(2026-12-03 改版, 用户要求与 cloak 同款; 原独立 pill 已去掉):
+   命中老用户重定向时框住**整条漏斗链**(它影响的是起点决策), 蓝色区别于 cloak 的橙色;
+   顶部标签"老用户"可点击 → funnel_step=returning 筛选。与 cloak 描框可叠加: 外蓝框 + 内橙框。 */
+.returning-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+
+  &.is-returning {
+    margin: -7px -4px -4px;
+    padding: 7px 4px 4px;
+    border: 1px solid #1a73e8;
+    border-radius: 8px;
+  }
+}
+.returning-label {
+  color: #1a73e8;
+}
+
+/* 语言列空值: 非浏览器客户端(无 Accept-Language)用淡色短横, 和普通 '-' 一致但带提示 */
+.lang-empty {
+  color: #bdc1c6;
 }
 
 // cloak 标签(top:-8px)向上超出 .cell, Element 的 .cell 自带 overflow:hidden 会把标签裁掉 → 漏斗列单独放开裁剪
