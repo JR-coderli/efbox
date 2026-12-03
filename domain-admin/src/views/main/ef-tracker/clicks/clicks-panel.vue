@@ -286,15 +286,17 @@
               </template>
             </el-table-column>
             <!-- 预览图：仅「到达过真实 LP」的行显示该 lander 的缓存截图(cloak 只进安全页的不显示)；点击缩略图可大图预览。
-                 缩略图右侧的跳转图标 = 原 preview_url 列的入口(该列已去掉)：lander_url 去查询串 + eflp 签名，新窗口打开落地页 -->
+                 td 右上角的跳转图标 = 原 preview_url 列的入口(该列已去掉)：lander_url 去查询串 + eflp 签名，新窗口打开落地页。
+                 图标绝对定位在 td 右上角(class-name=col-shot 让 .cell 成为定位容器), 不占文档流, 行高与无截图行一致 -->
             <el-table-column
               v-else-if="col.type === 'screenshot'"
               :width="col.width"
               :min-width="col.minWidth"
               :align="col.align"
+              class-name="col-shot"
             >
               <template #default="{ row }">
-                <div v-if="showShotFor(row) && shotOf(row.lid).screenshot_url && shotOf(row.lid).screenshot_status === 'success'" class="shot-block">
+                <template v-if="showShotFor(row) && shotOf(row.lid).screenshot_url && shotOf(row.lid).screenshot_status === 'success'">
                   <el-image
                     class="click-shot"
                     :src="getFullImageUrl(shotOf(row.lid).screenshot_url)"
@@ -312,7 +314,7 @@
                   >
                     <svg viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
                   </button>
-                </div>
+                </template>
                 <span v-else class="shot-empty">-</span>
               </template>
             </el-table-column>
@@ -1956,14 +1958,12 @@ function renderTimelineChart() {
   }
 }
 
-/* 预览图单元格：缩略图 + 右侧"新窗口打开落地页"图标(原 preview_url 列入口并入此处)。
-   横向排列、不额外占高: 单元格内容仍是缩略图的 44px, 压在行高(48px)以内, 有/无缩略图的行等高；
-   列默认宽 120(内容区 92), 66 缩略图 + 4 间距 + 20 图标 = 90 刚好放下; 缩略图点击仍走 el-image 大图预览 */
-.shot-block {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
+/* 预览图单元格：缩略图居中；"新窗口打开落地页"图标(原 preview_url 列入口并入此处)绝对定位在 td 右上角。
+   不占文档流、不额外占高, 有/无缩略图的行等高；列宽 120 内容区 92, 缩略图 66 居中后右侧留 ~13px 内边距
+   +13px 空白, 图标贴着 .cell 右上角(落在留白/内边距里), 不压缩略图。缩略图点击仍走 el-image 大图预览。
+   定位容器用 .cell 而非 td: .cell 自带 overflow:hidden, 锚到 td 会被它裁掉 */
+:deep(td.col-shot .cell) {
+  position: relative;
 }
 
 .click-shot {
@@ -1972,6 +1972,7 @@ function renderTimelineChart() {
   border-radius: 4px;
   border: 1px solid #e8eaed;
   display: block;
+  margin: 0 auto;
   overflow: hidden;
   cursor: zoom-in;
 }
@@ -1983,20 +1984,23 @@ function renderTimelineChart() {
 }
 
 .shot-open-btn {
+  position: absolute;
+  top: 3px;
+  right: 3px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: 3px;
   background: transparent;
   cursor: pointer;
 
   svg {
-    width: 16px;
-    height: 16px;
+    width: 12px;
+    height: 12px;
     fill: #5f6368;
   }
 
