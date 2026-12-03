@@ -2057,6 +2057,9 @@ function renderTimelineChart() {
 }
 .returning-label {
   color: #1a73e8;
+  // 老用户标签靠左(用户要求): 两个描框叠加时 cloak 标签在外框正中, 老用户若也居中会重叠; 左对齐到框的左上角
+  left: 6px;
+  transform: none;
 }
 
 /* 语言列空值: 非浏览器客户端(无 Accept-Language)用淡色短横, 和普通 '-' 一致但带提示 */
