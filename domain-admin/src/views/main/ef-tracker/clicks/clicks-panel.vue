@@ -285,18 +285,8 @@
                 <span>{{ row.names?.[col.nameKey] || '-' }}</span>
               </template>
             </el-table-column>
-            <!-- preview_url：lander_url 去查询串 + eflp 签名（点击实时生成、新窗口打开）-->
-            <el-table-column
-              v-else-if="col.type === 'preview'"
-              :min-width="col.minWidth"
-              :show-overflow-tooltip="col.overflow"
-            >
-              <template #default="{ row }">
-                <a v-if="row.lander_url" class="preview-link" href="#" :title="`点击预览：${row.lander_url}`" @click.prevent="openPreview(row.lander_url)">{{ landerPath(row.lander_url) }}</a>
-                <span v-else>-</span>
-              </template>
-            </el-table-column>
-            <!-- 预览图：仅「到达过真实 LP」的行显示该 lander 的缓存截图(cloak 只进安全页的不显示)；点击可大图预览 -->
+            <!-- 预览图：仅「到达过真实 LP」的行显示该 lander 的缓存截图(cloak 只进安全页的不显示)；点击缩略图可大图预览。
+                 缩略图右侧的跳转图标 = 原 preview_url 列的入口(该列已去掉)：lander_url 去查询串 + eflp 签名，新窗口打开落地页 -->
             <el-table-column
               v-else-if="col.type === 'screenshot'"
               :width="col.width"
@@ -304,15 +294,25 @@
               :align="col.align"
             >
               <template #default="{ row }">
-                <el-image
-                  v-if="showShotFor(row) && shotOf(row.lid).screenshot_url && shotOf(row.lid).screenshot_status === 'success'"
-                  class="click-shot"
-                  :src="getFullImageUrl(shotOf(row.lid).screenshot_url)"
-                  :preview-src-list="[getFullImageUrl(shotOf(row.lid).screenshot_url)]"
-                  :preview-teleported="true"
-                  :hide-on-click-modal="true"
-                  fit="cover"
-                />
+                <div v-if="showShotFor(row) && shotOf(row.lid).screenshot_url && shotOf(row.lid).screenshot_status === 'success'" class="shot-block">
+                  <el-image
+                    class="click-shot"
+                    :src="getFullImageUrl(shotOf(row.lid).screenshot_url)"
+                    :preview-src-list="[getFullImageUrl(shotOf(row.lid).screenshot_url)]"
+                    :preview-teleported="true"
+                    :hide-on-click-modal="true"
+                    fit="cover"
+                  />
+                  <button
+                    v-if="row.lander_url"
+                    class="shot-open-btn"
+                    type="button"
+                    title="新窗口打开落地页预览"
+                    @click.stop="openPreview(row.lander_url)"
+                  >
+                    <svg viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
+                  </button>
+                </div>
                 <span v-else class="shot-empty">-</span>
               </template>
             </el-table-column>
@@ -627,7 +627,7 @@ function totalDuration(row) {
   return fmtDuration(new Date(last) - new Date(row.created_at))
 }
 
-// preview_url：lander_url 去掉原查询串（只留域名+路径）+ eflp 访问签名
+// 落地页预览(预览图列下方的跳转图标)：lander_url 去掉原查询串（只留域名+路径）+ eflp 访问签名
 // 签名点击时实时生成（t/n 最新，保证门禁放行），逻辑复制自 落地页列表 handleOpenUrl
 function buildEflpQuery() {
   const t = Math.floor(Date.now() / 10000)
@@ -636,9 +636,6 @@ function buildEflpQuery() {
     .join('')
   const s = SparkMD5.hash(`eflp${t}${n}`).substring(0, 10)
   return `go=1&t=${t}&n=${n}&s=${s}&w=1`
-}
-function landerPath(url) {
-  return url ? String(url).split('?')[0] : '-'
 }
 function openPreview(url) {
   if (!url) return
@@ -851,7 +848,7 @@ const DEFAULT_COLUMNS = [
   { key: 's5', label: 's5', type: 'plain', prop: 's5', minWidth: 90, overflow: true, defaultHidden: true },
   { key: 'user_agent', label: 'user_agent', type: 'plain', prop: 'user_agent', minWidth: 220, overflow: true, defaultHidden: true },
   { key: 'lander_url', label: 'lander_url', type: 'plain', prop: 'lander_url', minWidth: 220, overflow: true },
-  { key: 'preview_url', label: 'preview_url', type: 'preview', minWidth: 220, overflow: true },
+  // preview_url 列已去掉(2026-12-03): 打开落地页预览的入口并入预览图列的跳转图标; 库中残留的该列设置由 mergeColumns 自动剔除
   { key: 'referer', label: 'referer', type: 'plain', prop: 'referer', minWidth: 220, overflow: true, defaultHidden: true }
 ]
 
@@ -1734,16 +1731,6 @@ function renderTimelineChart() {
   font-variant-numeric: tabular-nums;
 }
 
-.preview-link {
-  color: #1a73e8;
-  text-decoration: none;
-  cursor: pointer;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
 // 归因漏斗：LP › 点击 › 转化 › 回传，每段一个状态徽章，hover 显示时间/状态
 .funnel-chain {
   display: inline-flex;
@@ -1969,15 +1956,22 @@ function renderTimelineChart() {
   }
 }
 
-/* 预览图缩略图（LP 缓存截图）：高度压到行高(48px)以内，避免该行被撑高，使有/无缩略图的行等高；
-   display:block + margin 居中，并消除 inline-block 的行下缝隙。点击 el-image 自带大图预览 */
+/* 预览图单元格：缩略图 + 右侧"新窗口打开落地页"图标(原 preview_url 列入口并入此处)。
+   横向排列、不额外占高: 单元格内容仍是缩略图的 44px, 压在行高(48px)以内, 有/无缩略图的行等高；
+   列默认宽 120(内容区 92), 66 缩略图 + 4 间距 + 20 图标 = 90 刚好放下; 缩略图点击仍走 el-image 大图预览 */
+.shot-block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
 .click-shot {
   width: 66px;
   height: 44px;
   border-radius: 4px;
   border: 1px solid #e8eaed;
   display: block;
-  margin: 0 auto;
   overflow: hidden;
   cursor: zoom-in;
 }
@@ -1986,6 +1980,33 @@ function renderTimelineChart() {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.shot-open-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: #5f6368;
+  }
+
+  &:hover {
+    background: #e8f0fe;
+
+    svg {
+      fill: #1a73e8;
+    }
+  }
 }
 
 .shot-empty {
