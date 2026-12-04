@@ -69,6 +69,12 @@ export const CITY_ZH = {
   'frimley': '弗林利', 'west view': '西景', 'glenside': '格伦赛德', 'lagrange': '拉格兰奇',
   'lewisburg': '刘易斯堡', 'apex': '阿佩克斯', 'crossett': '克罗塞特', 'vashon': '瓦申',
   'lancaster': '兰卡斯特', 'east peoria': '东皮奥里亚', 'tucson': '图森', 'el paso': '埃尔帕索',
+  'tamworth': '塔姆沃思', 'oak hill': '橡树山', 'lyman': '莱曼', 'compton': '康普顿',
+  'minden': '明登', 'madisonville': '麦迪逊维尔', 'boswell': '博斯韦尔', 'san leandro': '圣莱安德罗',
+  'boca raton': '博卡拉顿', 'tullytown': '塔利敦',
+  'chapel hill': '教堂山', 'pontotoc': '庞托托克', 'vero beach': '维罗海滩', 'reno': '里诺',
+  'roseville': '罗斯维尔', 'fayetteville': '费耶特维尔', 'jasper': '贾斯珀', 'columbia': '哥伦比亚',
+  'parma': '帕尔马', 'blountville': '布朗特维尔',
 }
 
 // 取城市中文名; 无映射返回 ''(调用方只显示英文)

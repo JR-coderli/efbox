@@ -1369,10 +1369,15 @@ function computeDupMediaClickIds() {
   dupMediaClickIds.value = out.media_click_id || new Map()
 }
 // 单元格 class: 唯一 → [](无背景); 重复 → ['mcid-dup', 'mcid-g<N>'](24 色循环)
+// 各列颜色起始偏移(2026-12-04 用户要求"三列颜色顺序不要一样"): 同一套 24 色, 但各列从不同位置起算——
+// ip 从第 1 色起, media_click_id 跳过 8 色, user_agent 跳过 16 色; 三列各自的第 1 组颜色互不相同,
+// 且三列加起来正好铺满 24 色不重叠。每列内部仍按组序递增。
+const DUP_COLOR_OFFSET = { ip: 0, media_click_id: 8, user_agent: 16 }
 function dupCellClass(colKey, value) {
   const g = dupGroups.value[colKey]
   if (!g || value == null || value === '' || !g.has(String(value))) return []
-  return ['mcid-dup', 'mcid-g' + (g.get(String(value)) % 24)]
+  const off = DUP_COLOR_OFFSET[colKey] || 0
+  return ['mcid-dup', 'mcid-g' + ((g.get(String(value)) + off) % 24)]
 }
 
 function buildParams() {
