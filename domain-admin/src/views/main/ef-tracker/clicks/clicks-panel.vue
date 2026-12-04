@@ -334,7 +334,7 @@
               </template>
               <template #default="{ row }">
                 <span v-if="row.city" :title="row.city">{{ cityLabel(row.city) }}</span>
-                <span v-else class="lang-empty" title="该域名未开通 CF 城市 Transform Rule，或 CF 定位不到城市">-</span>
+                <span v-else class="lang-empty">-</span>
               </template>
             </el-table-column>
             <!-- 总用时（媒体点击 → 最远已完成步骤的时间差）-->
@@ -523,6 +523,7 @@ import useSystemStore from '@/stores/main/system/system'
 // 表头专属精确查询框（campaign/adset/creative/ip/两个 click_id），keyword 无独占价值。
 // 后端 keyword 参数保留（对外 API 兼容），仅前端不再提供入口。
 import { getClicks, getEfLanderScreenshots, getClicksTimeline, getRecentPathCodes, getEntitySuggest } from '@/services/main/ef-tracker'
+import { cityZh } from './city-zh'
 import { BASE_URL } from '@/services/request/config'
 import SparkMD5 from 'spark-md5'
 import CellLoading from './cell-loading.vue'
@@ -939,7 +940,7 @@ const DEFAULT_COLUMNS = [
   // 点选按代码精确过滤(后端 country 参数大小写不敏感)。名称来自浏览器原生 Intl.DisplayNames(["zh"]), 无需数据表
   { key: 'country', label: '国家', type: 'country', prop: 'country', filterKey: 'country', width: 150, align: 'center', defaultHidden: true },
   // 城市(2026-12-04, docs/56 §十四): 库里存小写(taipei), 显示时首字母大写; 表头前缀模糊(后端大小写不敏感); 未开 CF 规则的域名为空
-  { key: 'city', label: '城市', type: 'city', prop: 'city', filterKey: 'city', minWidth: 120, overflow: true, defaultHidden: true },
+  { key: 'city', label: '城市', type: 'city', prop: 'city', filterKey: 'city', minWidth: 180, overflow: true, defaultHidden: true },
   { key: 'funnel', label: '漏斗', type: 'funnel', minWidth: 400, align: 'center' }, // 400: cloak 描框略增宽, 其余保持原布局
   { key: 'total_time', label: '总用时', type: 'duration', width: 90, align: 'center' },
   { key: 'preview_img', label: '预览图', type: 'screenshot', width: 120, align: 'center' },
@@ -1143,8 +1144,12 @@ const ISO_COUNTRY_CODES = [
   "VG", "VI", "VN", "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW"
 ]
 // 城市显示: 库里小写 "taipei" / "san antonio" → "Taipei" / "San Antonio"(每个空格分隔词首字母大写)
+// 城市显示: "Los Angeles - 洛杉矶"(字典有中文名) / "Elkin"(长尾无翻译只显英文)。
+// 库里存小写; 每个空格分隔词首字母大写。注意正则必须是 \s(空白)——首版被转义吃掉成 s 会把 kansas 变 KansAs。
 function cityLabel(c) {
-  return String(c || '').replace(/(^|s)([a-z])/g, (m, sp, ch) => sp + ch.toUpperCase())
+  const en = String(c || '').replace(/(^|\s)([a-z])/g, (m, sp, ch) => sp + ch.toUpperCase())
+  const zh = cityZh(c)
+  return zh ? `${en} - ${zh}` : en
 }
 const regionDisplay = typeof Intl !== "undefined" && Intl.DisplayNames ? new Intl.DisplayNames(["zh"], { type: "region" }) : null
 function regionName(code) {

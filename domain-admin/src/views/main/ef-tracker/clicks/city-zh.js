@@ -1,0 +1,77 @@
+// 城市英文名(小写, 与 system_clicks.city 存储一致) → 中文名。用于 efbox 媒体点击页城市列 "Los Angeles - 洛杉矶" 显示。
+// 来源: 2026-12-04 线上近 2 天流量 Top 200 城市(美国/英国为主)人工翻译; 长尾城市(每天 1~2 次)不翻译, 只显示英文。
+// 维护: 新城市流量进 Top 再补; 键必须全小写(库里的存储形式)。
+export const CITY_ZH = {
+  // ---- 美国 Top ----
+  'los angeles': '洛杉矶', 'new york city': '纽约', 'chicago': '芝加哥', 'houston': '休斯顿',
+  'dallas': '达拉斯', 'phoenix': '菲尼克斯', 'philadelphia': '费城', 'san antonio': '圣安东尼奥',
+  'san diego': '圣迭戈', 'san jose': '圣何塞', 'austin': '奥斯汀', 'jacksonville': '杰克逊维尔',
+  'fort worth': '沃思堡', 'columbus': '哥伦布', 'charlotte': '夏洛特', 'indianapolis': '印第安纳波利斯',
+  'san francisco': '旧金山', 'seattle': '西雅图', 'denver': '丹佛', 'washington': '华盛顿',
+  'boston': '波士顿', 'nashville': '纳什维尔', 'oklahoma city': '俄克拉何马城',
+  'las vegas': '拉斯维加斯', 'portland': '波特兰', 'memphis': '孟菲斯', 'louisville': '路易斯维尔',
+  'baltimore': '巴尔的摩', 'milwaukee': '密尔沃基', 'albuquerque': '阿尔伯克基',
+  'fresno': '弗雷斯诺', 'sacramento': '萨克拉门托', 'kansas city': '堪萨斯城', 'atlanta': '亚特兰大',
+  'miami': '迈阿密', 'oakland': '奥克兰', 'minneapolis': '明尼阿波利斯', 'tampa': '坦帕',
+  'new orleans': '新奥尔良', 'cleveland': '克利夫兰', 'pittsburgh': '匹兹堡', 'st. louis': '圣路易斯',
+  'cincinnati': '辛辛那提', 'orlando': '奥兰多', 'buffalo': '布法罗', 'rochester': '罗切斯特',
+  'salt lake city': '盐湖城', 'richmond': '里士满', 'birmingham': '伯明翰', 'charleston': '查尔斯顿',
+  'hartford': '哈特福德', 'providence': '普罗维登斯', 'raleigh': '罗利', 'norfolk': '诺福克',
+  'anchorage': '安克雷奇', 'honolulu': '火奴鲁鲁', 'boise': '博伊西',
+  // ---- 加拿大 / 英国 / 其他 ----
+  'london': '伦敦', 'toronto': '多伦多', 'vancouver': '温哥华', 'montreal': '蒙特利尔',
+  'taipei': '台北', 'tokyo': '东京', 'singapore': '新加坡', 'sydney': '悉尼',
+  'liverpool': '利物浦', 'bristol': '布里斯托尔', 'cambridge': '剑桥', 'oxford': '牛津',
+  'manchester': '曼彻斯特', 'leeds': '利兹', 'glasgow': '格拉斯哥', 'edinburgh': '爱丁堡',
+  'dublin': '都柏林', 'berlin': '柏林', 'paris': '巴黎', 'amsterdam': '阿姆斯特丹',
+  // ---- 美国二级城市 ----
+  'adamsburg': '亚当斯堡', 'alexander city': '亚历山大城', 'alexandria': '亚历山德里亚',
+  'alpharetta': '阿尔法利塔', 'anaheim': '阿纳海姆', 'anderson': '安德森', 'ashburn': '阿什本',
+  'asheville': '阿什维尔', 'athens': '雅典', 'athalia': '阿萨利亚', 'aurora': '奥罗拉',
+  'azalea park': '阿扎利亚帕克', 'azusa': '阿祖萨', 'bakersfield': '贝克斯菲尔德',
+  'barstow': '巴斯托', 'batavia': '巴达维亚', 'baton rouge': '巴吞鲁日', 'bend': '本德',
+  'benton harbor': '本顿港', 'beltsville': '贝尔茨维尔', 'bloomington': '布卢明顿',
+  'boardman': '博德曼', 'brandon': '布兰登', 'bridgeport': '布里奇波特', 'bridgetown': '布里奇敦',
+  'broken arrow': '布罗肯阿罗', 'brooklyn park': '布鲁克林帕克', 'burbank': '伯班克',
+  'bulford': '布尔福德', 'burlington': '伯灵顿', 'burnsville': '伯恩斯维尔', 'cape coral': '珊瑚角',
+  'carmichael': '卡迈克尔', 'cedar rapids': '锡达拉皮兹', 'chattanooga': '查塔努加', 'chinle': '钦利',
+  'chino': '奇诺', 'chula vista': '丘拉维斯塔', 'colorado springs': '科罗拉多斯普林斯',
+  'cookeville': '库克维尔', 'council bluffs': '康瑟尔布拉夫斯', 'covington': '卡温顿',
+  'decatur': '迪凯特', 'des moines': '得梅因', 'durham': '达勒姆', 'east syracuse': '东锡拉丘兹',
+  'elkin': '埃尔金', 'euless': '尤利斯', 'evansville': '埃文斯维尔', 'eugene': '尤金',
+  'fair oaks': '费尔奥克斯', 'fall river': '福尔里弗', 'florence': '佛罗伦萨', 'franklin': '富兰克林',
+  'gillingham': '吉林厄姆', 'greenville': '格林维尔', 'hammond': '哈蒙德', 'hardinsburg': '哈丁斯堡',
+  'hattiesburg': '哈蒂斯堡', 'hidden hills': '隐山', 'high wycombe': '海威科姆',
+  'hoyland nether': '霍伊兰德尼瑟', 'hull': '赫尔', 'huntsville': '亨茨维尔', 'jemison': '杰米森',
+  'kalamazoo': '卡拉马祖', 'kelseyville': '凯尔西维尔', 'kingston upon hull': '赫尔(金斯敦)',
+  'lake charles': '莱克查尔斯', 'lafayette': '拉斐特', 'lawrenceville': '劳伦斯维尔',
+  'lewiston': '刘易斯顿', 'lexington': '列克星敦', 'lexington-fayette': '列克星敦-费耶特',
+  'liberty hill': '自由山', 'lincoln': '林肯', 'little rock': '小石城', 'long beach': '长滩',
+  'lyons': '里昂', 'marysville': '玛丽斯维尔', 'mason city': '梅森城', 'mobile': '莫比尔',
+  'mountain view': '山景城', 'mount zion': '芒特锡安', 'new castle': '纽卡斯尔', 'newark': '纽瓦克',
+  'north las vegas': '北拉斯维加斯', 'north little rock': '北小石城', 'oak ridge': '橡树岭',
+  'olive branch': '奥利夫布兰奇', 'omaha': '奥马哈', 'pascagoula': '帕斯卡古拉', 'passaic': '帕塞伊克',
+  'patchogue': '帕乔格', 'patterson': '帕特森', 'paxtang': '帕克斯唐', 'phoenixville': '菲尼克斯维尔',
+  'pikeville': '派克维尔', 'plano': '普莱诺', 'pomona': '波莫纳', 'rancho santa margarita': '兰乔圣玛格丽塔',
+  'reading': '雷丁', 'redmond': '雷德蒙德', 'richardson': '理查森', 'riverside': '里弗赛德',
+  'rocklin': '罗克林', 'san bernardino': '圣贝纳迪诺', 'santa clara': '圣克拉拉', 'semmes': '塞姆斯',
+  'shelby': '谢尔比', 'shreveport': '什里夫波特', 'slidell': '斯莱德尔', 'springfield': '斯普林菲尔德',
+  'state college': '州学院', 'steelton': '斯蒂尔顿', 'stonecrest': '斯通克雷斯特', 'stockton': '斯托克顿',
+  'sunnyside': '桑尼赛德', 'swainsboro': '斯温斯伯勒', 'tuckahoe': '塔卡霍', 'tulsa': '塔尔萨',
+  'tuscaloosa': '塔斯卡卢萨', 'two harbors': '图哈伯斯', 'uffculme': '乌夫库尔姆', 'valencia': '瓦伦西亚',
+  'vallejo': '瓦列霍', 'wenatchee': '韦纳奇', 'westvale': '韦斯特韦尔', 'wichita': '威奇托',
+  'yakima': '亚基马', 'yonkers': '扬克斯', 'allen': '艾伦', 'ashland': '阿什兰', 'akron': '阿克伦',
+  'albany': '奥尔巴尼', 'detroit': '底特律', 'jackson': '杰克逊', 'montgomery': '蒙哥马利',
+  'troy': '特洛伊', 'lynchburg': '林奇堡', "o'fallon": '奥法伦', 'o’fallon': '奥法伦',
+  'honoka‘a': '霍诺卡', "honoka'a": '霍诺卡',
+  // ---- 12-04 用户补充 ----
+  'abbeville': '阿比维尔', 'lansing': '兰辛', 'wallaceton': '华莱士顿', 'peachtree city': '桃树城',
+  'frimley': '弗林利', 'west view': '西景', 'glenside': '格伦赛德', 'lagrange': '拉格兰奇',
+  'lewisburg': '刘易斯堡', 'apex': '阿佩克斯', 'crossett': '克罗塞特', 'vashon': '瓦申',
+  'lancaster': '兰卡斯特', 'east peoria': '东皮奥里亚', 'tucson': '图森', 'el paso': '埃尔帕索',
+}
+
+// 取城市中文名; 无映射返回 ''(调用方只显示英文)
+export function cityZh(en) {
+  return CITY_ZH[String(en || '').trim().toLowerCase()] || ''
+}
