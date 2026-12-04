@@ -666,19 +666,51 @@ function onHeaderMouseLeave() {
 
 function onHeaderMouseDown(e) {
   if (!colDrag.col) return
+  const col = colDrag.col
+  const th = e.target?.closest?.('th')
   colDrag.active = true
   colDrag.startX = e.clientX
   e.preventDefault()
+  // 拖动中禁用文本选择(整表 user-select:none), 否则鼠标划过单元格会高亮选中文字
+  const tableEl = tableRef.value?.$el
+  if (tableEl) tableEl.classList.add('is-col-resizing')
+  document.body.style.cursor = 'col-resize'
 
+  // 性能(2026-12-04 修"拖动很卡"): 拖动过程**不写 col.width**——那是响应式, 每次 mousemove 都会让
+  // el-table 重算全部列宽并重渲染几十列(每秒几十次全表重排)。改为直接改该列所有 th/td 的 DOM 宽度
+  // (浏览器只重排这一列, 其余列不动), 松手时才把最终宽度写回 col.width 一次。
+  const cells = [] // 该列在表头+表体的所有单元格(拖动前一次性收集, 拖动中不查询 DOM)
+  if (tableEl) {
+    const idx = visibleColumns.value.indexOf(col)
+    // el-table 每行单元格顺序 = visibleColumns 顺序; 用 col 的下标取每行第 idx 个 td/th
+    tableEl.querySelectorAll('thead tr:first-child th, tbody td').forEach((cell) => {
+      // 用 cellIndex 匹配(el-table 没有 selection/expand 列, cellIndex 与 visibleColumns 对齐)
+      if (cell.cellIndex === idx) cells.push(cell)
+    })
+  }
+  let lastW = 0
+  let rafId = 0
+  const applyDom = () => {
+    rafId = 0
+    for (const cell of cells) cell.style.width = lastW + 'px'
+  }
   const onMove = (ev) => {
     const w = Math.max(60, Math.round(colDrag.startWidth + ev.clientX - colDrag.startX))
-    colDrag.col.width = w
+    if (w === lastW) return
+    lastW = w
+    if (!rafId) rafId = requestAnimationFrame(applyDom) // 每帧最多写一次 DOM
   }
   const onUp = () => {
+    if (rafId) cancelAnimationFrame(rafId)
     colDrag.active = false
     colDrag.col = null
     document.removeEventListener('mousemove', onMove)
     document.removeEventListener('mouseup', onUp)
+    document.body.style.cursor = ''
+    if (tableEl) tableEl.classList.remove('is-col-resizing')
+    // 清掉 DOM 内联宽, 交还给 el-table 的 :width 响应式驱动(否则与下次响应式布局打架)
+    for (const cell of cells) cell.style.width = ''
+    if (lastW) col.width = lastW // 松手才写一次响应式, el-table 做一次正式重排
     persistColumns() // 松手即存列宽(2026-12-04): 刷新/重登后沿用, 不再重置回默认宽
   }
   document.addEventListener('mousemove', onMove)
@@ -2173,6 +2205,17 @@ function renderTimelineChart() {
 .mcid-g21 { background: #f1f8e9; box-shadow: inset 0 0 0 1px #aed581; } /* 橄榄 */
 .mcid-g22 { background: #fce4ec; box-shadow: inset 0 0 0 1px #f48fb1; } /* 酒红 */
 .mcid-g23 { background: #efebe9; box-shadow: inset 0 0 0 1px #a1887f; } /* 茶 */
+
+/* 列宽拖动中(2026-12-04): 禁文本选择 + 关过渡, 拖动只改 DOM 宽不触发重排, 见 onHeaderMouseDown */
+.google-table.is-col-resizing {
+  user-select: none;
+  cursor: col-resize;
+
+  th,
+  td {
+    transition: none !important;
+  }
+}
 
 
 // cloak 标签(top:-8px)向上超出 .cell, Element 的 .cell 自带 overflow:hidden 会把标签裁掉 → 漏斗列单独放开裁剪
