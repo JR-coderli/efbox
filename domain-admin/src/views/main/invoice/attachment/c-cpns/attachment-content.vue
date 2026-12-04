@@ -5,21 +5,7 @@
       <h3 class="title">
         <span>{{ contentConfig.header?.title ?? '数据列表' }}</span>
         <slot name="search"></slot>
-      </h3>
-
-      <div class="header-filters">
-        <div class="tags-style">
-          <el-tag
-            v-for="tag in activeFilters"
-            :key="tag.key"
-            closable
-            @close="removeFilter(tag.key)"
-          >
-            {{ tag.label }}
-          </el-tag>
-        </div>
-
-         <!-- 收款状态快捷筛选 -->
+        <!-- 收款状态快捷筛选: 放左侧搜索框之后(与付款管理页的布局一致) -->
         <div v-if="groupBy === 'merged'" class="quick-filter">
           <button
             class="filter-btn"
@@ -36,6 +22,19 @@
             :class="{ active: allQueryInfo.payment_status === '已收款' }"
             @click="quickFilterPaymentStatus('已收款')"
           >已收款</button>
+        </div>
+      </h3>
+
+      <div class="header-filters">
+        <div class="tags-style">
+          <el-tag
+            v-for="tag in activeFilters"
+            :key="tag.key"
+            closable
+            @close="removeFilter(tag.key)"
+          >
+            {{ tag.label }}
+          </el-tag>
         </div>
       </div>
 
