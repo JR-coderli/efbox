@@ -16,7 +16,7 @@ class UiSettingController {
     }
   }
 
-  // PUT /ui_settings/columns/:pageKey  body: { columns: [{key, visible}] }
+  // PUT /ui_settings/columns/:pageKey  body: { columns: [{key, visible, width?}] }
   async saveColumnSettings(ctx, next) {
     const { pageKey } = ctx.params
     const userId = ctx.user.id
@@ -27,11 +27,16 @@ class UiSettingController {
       return
     }
 
-    // 只保留必要字段，防止脏数据入库
-    const cleaned = columns.map(c => ({
-      key: String(c?.key ?? '').slice(0, 100),
-      visible: c?.visible !== false
-    })).filter(c => c.key)
+    // 只保留必要字段，防止脏数据入库；width(2026-12-04) 可选：用户拖拽过的列宽，正整数(60~3000)才存，其他忽略
+    const cleaned = columns.map(c => {
+      const item = {
+        key: String(c?.key ?? '').slice(0, 100),
+        visible: c?.visible !== false
+      }
+      const w = Number(c?.width)
+      if (Number.isFinite(w) && w >= 60 && w <= 3000) item.width = Math.round(w)
+      return item
+    }).filter(c => c.key)
 
     await uiSettingService.saveColumnSettings(userId, pageKey, cleaned)
 

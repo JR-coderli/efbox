@@ -679,6 +679,7 @@ function onHeaderMouseDown(e) {
     colDrag.col = null
     document.removeEventListener('mousemove', onMove)
     document.removeEventListener('mouseup', onUp)
+    persistColumns() // 松手即存列宽(2026-12-04): 刷新/重登后沿用, 不再重置回默认宽
   }
   document.addEventListener('mousemove', onMove)
   document.addEventListener('mouseup', onUp)
@@ -1003,7 +1004,10 @@ function mergeColumns(saved) {
   for (const item of saved || []) {
     const def = defByKey.get(item.key)
     if (!def) continue // 代码里已删除的列
-    merged.push({ ...def, visible: item.visible !== false })
+    // width(2026-12-04): 用户拖拽过的列宽随设置存库; 只接受正整数, 非法/缺省回落代码默认宽
+    const savedWidth = Number(item.width)
+    const width = Number.isFinite(savedWidth) && savedWidth >= 60 ? Math.round(savedWidth) : def.width
+    merged.push({ ...def, width, visible: item.visible !== false })
     seen.add(def.key)
   }
   for (const def of defaults) {
@@ -1014,12 +1018,12 @@ function mergeColumns(saved) {
   return merged
 }
 
-// 当前列顺序+可见性 → 存库（静默失败，不阻塞面板操作）
+// 当前列顺序+可见性+列宽 → 存库（静默失败，不阻塞面板操作）
 function persistColumns() {
   systemStore
     .saveUiColumnSettingsAction(
       COLUMN_SETTINGS_PAGE_KEY,
-      columns.value.map((c) => ({ key: c.key, visible: c.visible !== false }))
+      columns.value.map((c) => ({ key: c.key, visible: c.visible !== false, width: c.width }))
     )
     .catch(() => {})
 }
