@@ -750,8 +750,14 @@ function shotOf(lid) {
 function showShotFor(row) {
   const f = row?.funnel
   if (!f?.reached_lp || row.lid == null) return false
+  // 老后端(无 real/safe 字段): 按原逻辑显示
   if (f.reached_lp_real === undefined && f.reached_lp_safe === undefined) return true
-  return f.reached_lp_real === true
+  // 新后端: 只有**明确只进了安全页**才不显示(reached_lp_safe 且未到过真实页)。
+  // "未分类"(reached_lp_unknown, 老版 LP 脚本不带 lp_type, 如 lid=37 近 7 天 4.5 万次着陆全 unknown)
+  // 应与真实页同样显示——12-02 首版写成 `reached_lp_real === true` 把 unknown 也挡了, 12-04 修。
+  if (f.reached_lp_real === true) return true
+  if (f.reached_lp_safe === true && f.reached_lp_real !== true) return false
+  return true
 }
 
 // 列表加载后，对「到达过真实 LP」的行按 lid 去重批量取缓存截图，填充 screenshotMap
