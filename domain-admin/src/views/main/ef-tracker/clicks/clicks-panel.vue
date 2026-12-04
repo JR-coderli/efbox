@@ -474,8 +474,8 @@
                   @clear="handleSearch"
                 />
               </template>
-              <template v-if="col.key === 'media_click_id'" #default="{ row }">
-                <span class="mcid-cell" :class="dupMediaClickIds.has(row.media_click_id) ? ['mcid-dup', 'mcid-g' + (dupMediaClickIds.get(row.media_click_id) % 24)] : []">{{ row.media_click_id }}</span>
+              <template v-if="col.dupGroup" #default="{ row }">
+                <span class="mcid-cell" :class="dupCellClass(col.key, row[col.prop])">{{ row[col.prop] }}</span>
               </template>
             </el-table-column>
             <!-- 普通字段列 -->
@@ -487,7 +487,12 @@
               :align="col.align"
               :class-name="col.cellClass"
               :show-overflow-tooltip="col.overflow"
-            />
+            >
+              <!-- dupGroup 列(2026-12-04): 当前页内同值 ≥2 次的单元格按重复组染底色, 各列各自分组互不关联 -->
+              <template v-if="col.dupGroup" #default="{ row }">
+                <span class="mcid-cell" :class="dupCellClass(col.key, row[col.prop])">{{ row[col.prop] }}</span>
+              </template>
+            </el-table-column>
             </el-table-column>
           </template>
 
@@ -969,7 +974,7 @@ function filterByFunnelStep(step) {
 const DEFAULT_COLUMNS = [
   { key: 'id', label: 'ID', type: 'plain', prop: 'id', width: 80, align: 'center' },
   { key: 'created_at', label: '创建时间', type: 'time', prop: 'created_at', width: 200 },
-  { key: 'ip', label: 'ip', type: 'filter', prop: 'ip_address', filterKey: 'ip_address', minWidth: 140, overflow: true, defaultHidden: true },
+  { key: 'ip', label: 'ip', type: 'filter', prop: 'ip_address', filterKey: 'ip_address', minWidth: 140, overflow: true, defaultHidden: true, dupGroup: true },
   // 浏览器语言(2026-12-03, docs/56): 主语言小写(zh/en/...), 表头可精确筛选(后端 language 参数大小写不敏感); 悬浮显示原始 Accept-Language
   { key: 'language', label: '语言', type: 'language', prop: 'language', filterKey: 'language', width: 120, align: 'center', defaultHidden: true },
   // 国家(2026-12-03, docs/56): 单元格显示中文国家名(悬浮代码); 表头 el-autocomplete 按中文名或 ISO 代码模糊建议,
@@ -982,7 +987,7 @@ const DEFAULT_COLUMNS = [
   { key: 'preview_img', label: '预览图', type: 'screenshot', width: 120, align: 'center' },
   // type=filter：多级表头精确查询（第一行列名、第二行输入框），走专用查询串，不走 keyword
   { key: 'system_click_id', label: 'system_click_id', type: 'filter', prop: 'system_click_id', filterKey: 'system_click_id', minWidth: 230, overflow: true },
-  { key: 'media_click_id', label: 'media_click_id', type: 'filter', prop: 'media_click_id', filterKey: 'media_click_id', minWidth: 180, overflow: true },
+  { key: 'media_click_id', label: 'media_click_id', type: 'filter', prop: 'media_click_id', filterKey: 'media_click_id', minWidth: 180, overflow: true, dupGroup: true },
   // type=filter：表头第二行为精确查询输入框，走专用查询串（mid/tid/oid/lid/path_code + 两个 click_id，共 7 个）
   // digits=true 的列输入时只保留数字
   { key: 'mid', label: 'mid', type: 'filter', prop: 'mid', filterKey: 'mid', digits: true, width: 110, align: 'center', defaultHidden: true },
@@ -1011,7 +1016,7 @@ const DEFAULT_COLUMNS = [
   { key: 's3', label: 's3', type: 'plain', prop: 's3', minWidth: 90, overflow: true, defaultHidden: true },
   { key: 's4', label: 's4', type: 'plain', prop: 's4', minWidth: 90, overflow: true, defaultHidden: true },
   { key: 's5', label: 's5', type: 'plain', prop: 's5', minWidth: 90, overflow: true, defaultHidden: true },
-  { key: 'user_agent', label: 'user_agent', type: 'plain', prop: 'user_agent', minWidth: 220, overflow: true, defaultHidden: true },
+  { key: 'user_agent', label: 'user_agent', type: 'plain', prop: 'user_agent', minWidth: 220, overflow: true, defaultHidden: true, dupGroup: true },
   { key: 'lander_url', label: 'lander_url', type: 'plain', prop: 'lander_url', minWidth: 220, overflow: true },
   // preview_url 列已去掉(2026-12-03): 打开落地页预览的入口并入预览图列的跳转图标; 库中残留的该列设置由 mergeColumns 自动剔除
   { key: 'referer', label: 'referer', type: 'plain', prop: 'referer', minWidth: 220, overflow: true, defaultHidden: true }
@@ -1343,16 +1348,31 @@ function onEntityClear(col) {
 // 该列单元格染底色, **不同重复组不同颜色**(8 色调色板按组序循环); 全部唯一则不染。
 // 只看当前页(用户选 10 条就比这 10 条, 选 100 条就比 100 条), 跨页不比。
 // 背景: 同一媒体点击 id 重复进来 = 刷量/重试风暴信号(与 timeline 的 u_clicks 判读同口径), 一眼看出且有几种重复。
-const dupMediaClickIds = ref(new Map()) // id → 组序号(0..n, 按首次出现顺序)
+const dupMediaClickIds = ref(new Map()) // 兼容保留(旧名): 现为 dupGroups.media_click_id 的引用, 不再单独维护
+// dupGroups(2026-12-04 泛化): 列 key → Map<值, 组序号>; **每列各自分组**, ip 的第 1 组和 ua 的第 1 组
+// 颜色相同(都是调色板第 1 色)但互不关联——只比本列内的重复。
+const dupGroups = ref({})
 function computeDupMediaClickIds() {
-  const cnt = new Map()
-  for (const r of tableData.value) {
-    const k = r?.media_click_id
-    if (k) cnt.set(k, (cnt.get(k) || 0) + 1)
+  const colKeys = columns.value.filter((c) => c.dupGroup).map((c) => ({ key: c.key, prop: c.prop }))
+  const out = {}
+  for (const { key, prop } of colKeys) {
+    const cnt = new Map()
+    for (const r of tableData.value) {
+      const v = r?.[prop]
+      if (v) cnt.set(String(v), (cnt.get(v) || 0) + 1)
+    }
+    const dup = new Map()
+    for (const [v, n] of cnt) if (n >= 2) dup.set(v, dup.size)
+    out[key] = dup
   }
-  const dup = new Map()
-  for (const [k, n] of cnt) if (n >= 2) dup.set(k, dup.size)
-  dupMediaClickIds.value = dup
+  dupGroups.value = out
+  dupMediaClickIds.value = out.media_click_id || new Map()
+}
+// 单元格 class: 唯一 → [](无背景); 重复 → ['mcid-dup', 'mcid-g<N>'](24 色循环)
+function dupCellClass(colKey, value) {
+  const g = dupGroups.value[colKey]
+  if (!g || value == null || value === '' || !g.has(String(value))) return []
+  return ['mcid-dup', 'mcid-g' + (g.get(String(value)) % 24)]
 }
 
 function buildParams() {
@@ -1393,7 +1413,7 @@ async function loadData() {
   try {
     const result = await getClicks(buildParams())
     tableData.value = result?.list || []
-    computeDupMediaClickIds()
+    computeDupMediaClickIds() // 重新计算各 dupGroup 列(ip / media_click_id / user_agent)的重复组
     total.value = result?.total ?? 0
     fetchScreenshots() // 异步取 reached_lp 行的 LP 预览图，不阻塞表格渲染
   } catch (error) {
