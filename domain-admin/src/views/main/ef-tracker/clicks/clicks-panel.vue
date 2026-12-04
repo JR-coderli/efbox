@@ -312,6 +312,31 @@
                 <span v-else class="lang-empty" title="未经 Cloudflare 的请求（本机/监控）无国家信息">-</span>
               </template>
             </el-table-column>
+            <!-- 城市(2026-12-04, docs/56 §十四): 库里存小写, 显示首字母大写; 表头前缀模糊筛选; 空值淡色 - -->
+            <el-table-column
+              v-else-if="col.type === 'city'"
+              :prop="col.prop"
+              :min-width="col.minWidth"
+              :show-overflow-tooltip="col.overflow"
+              :label-class-name="isColFiltered(col) ? 'th-filtered' : ''"
+            >
+              <template #header>
+                <el-input
+                  v-model="filters[col.filterKey]"
+                  size="small"
+                  :placeholder="col.label"
+                  clearable
+                  class="header-filter-input"
+                  @input="(v) => onFilterInput(col, v)"
+                  @keyup.enter="handleSearch"
+                  @clear="handleSearch"
+                />
+              </template>
+              <template #default="{ row }">
+                <span v-if="row.city" :title="row.city">{{ cityLabel(row.city) }}</span>
+                <span v-else class="lang-empty" title="该域名未开通 CF 城市 Transform Rule，或 CF 定位不到城市">-</span>
+              </template>
+            </el-table-column>
             <!-- 总用时（媒体点击 → 最远已完成步骤的时间差）-->
             <el-table-column
               v-else-if="col.type === 'duration'"
@@ -555,7 +580,8 @@ const filters = reactive({
   creative_name: '',    // 表头精确查询：广告创意名（同上）
   ip_address: '',        // 表头查询：客户端 IP（2026-11-11 起模糊, 可搜网段前缀）
   language: '',          // 表头精确：浏览器主语言(zh/en, 后端大小写不敏感, docs/56)
-  country: ''            // 表头精确：IP 国家(US/CN, 后端大小写不敏感, docs/56)
+  country: '',           // 表头精确：IP 国家(US/CN, 后端大小写不敏感, docs/56)
+  city: ''               // 表头前缀模糊：IP 城市(库里小写, 后端大小写不敏感, docs/56 §十四)
 })
 
 // 表头过滤输入框统一入口：digits 列（mid/tid/oid/lid）只保留数字，其余原样
@@ -912,6 +938,8 @@ const DEFAULT_COLUMNS = [
   // 国家(2026-12-03, docs/56): 单元格显示中文国家名(悬浮代码); 表头 el-autocomplete 按中文名或 ISO 代码模糊建议,
   // 点选按代码精确过滤(后端 country 参数大小写不敏感)。名称来自浏览器原生 Intl.DisplayNames(["zh"]), 无需数据表
   { key: 'country', label: '国家', type: 'country', prop: 'country', filterKey: 'country', width: 150, align: 'center', defaultHidden: true },
+  // 城市(2026-12-04, docs/56 §十四): 库里存小写(taipei), 显示时首字母大写; 表头前缀模糊(后端大小写不敏感); 未开 CF 规则的域名为空
+  { key: 'city', label: '城市', type: 'city', prop: 'city', filterKey: 'city', minWidth: 120, overflow: true, defaultHidden: true },
   { key: 'funnel', label: '漏斗', type: 'funnel', minWidth: 400, align: 'center' }, // 400: cloak 描框略增宽, 其余保持原布局
   { key: 'total_time', label: '总用时', type: 'duration', width: 90, align: 'center' },
   { key: 'preview_img', label: '预览图', type: 'screenshot', width: 120, align: 'center' },
@@ -1114,6 +1142,10 @@ const ISO_COUNTRY_CODES = [
   "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE",
   "VG", "VI", "VN", "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW"
 ]
+// 城市显示: 库里小写 "taipei" / "san antonio" → "Taipei" / "San Antonio"(每个空格分隔词首字母大写)
+function cityLabel(c) {
+  return String(c || '').replace(/(^|s)([a-z])/g, (m, sp, ch) => sp + ch.toUpperCase())
+}
 const regionDisplay = typeof Intl !== "undefined" && Intl.DisplayNames ? new Intl.DisplayNames(["zh"], { type: "region" }) : null
 function regionName(code) {
   if (!code) return ""
@@ -1285,6 +1317,7 @@ function buildParams() {
   if (filters.ip_address) p.ip_address = filters.ip_address
   if (filters.language) p.language = filters.language
   if (filters.country) p.country = filters.country
+  if (filters.city) p.city = filters.city
   p.with_names = true // 返回 mid/tid/oid/lid 对应的名称（names 字段）
   p.with_funnel = true // 返回归因漏斗（funnel：到达LP / 点击Offer / 转化 / 媒体下发）
   if (funnelStepFilter.value) p.funnel_step = funnelStepFilter.value // 漏斗步骤筛选（点击漏斗徽章设置）
