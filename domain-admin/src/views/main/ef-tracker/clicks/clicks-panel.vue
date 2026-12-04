@@ -474,6 +474,9 @@
                   @clear="handleSearch"
                 />
               </template>
+              <template v-if="col.key === 'media_click_id'" #default="{ row }">
+                <span class="mcid-cell" :class="dupMediaClickIds.has(row.media_click_id) ? ['mcid-dup', 'mcid-g' + (dupMediaClickIds.get(row.media_click_id) % 24)] : []">{{ row.media_click_id }}</span>
+              </template>
             </el-table-column>
             <!-- 普通字段列 -->
             <el-table-column
@@ -1300,6 +1303,22 @@ function onEntityClear(col) {
   handleSearch()
 }
 
+// 当前页内 media_click_id 重复高亮(2026-12-04 用户要求): 同一 media_click_id 在**本页**出现 ≥2 次的行,
+// 该列单元格染底色, **不同重复组不同颜色**(8 色调色板按组序循环); 全部唯一则不染。
+// 只看当前页(用户选 10 条就比这 10 条, 选 100 条就比 100 条), 跨页不比。
+// 背景: 同一媒体点击 id 重复进来 = 刷量/重试风暴信号(与 timeline 的 u_clicks 判读同口径), 一眼看出且有几种重复。
+const dupMediaClickIds = ref(new Map()) // id → 组序号(0..n, 按首次出现顺序)
+function computeDupMediaClickIds() {
+  const cnt = new Map()
+  for (const r of tableData.value) {
+    const k = r?.media_click_id
+    if (k) cnt.set(k, (cnt.get(k) || 0) + 1)
+  }
+  const dup = new Map()
+  for (const [k, n] of cnt) if (n >= 2) dup.set(k, dup.size)
+  dupMediaClickIds.value = dup
+}
+
 function buildParams() {
   const p = {
     page: pagination.page,
@@ -1338,6 +1357,7 @@ async function loadData() {
   try {
     const result = await getClicks(buildParams())
     tableData.value = result?.list || []
+    computeDupMediaClickIds()
     total.value = result?.total ?? 0
     fetchScreenshots() // 异步取 reached_lp 行的 LP 预览图，不阻塞表格渲染
   } catch (error) {
@@ -2110,6 +2130,46 @@ function renderTimelineChart() {
 .lang-empty {
   color: #bdc1c6;
 }
+
+/* 当前页内重复的 media_click_id(2026-12-04): 按重复组染不同淡底色(24 色循环), 一眼区分几组重复; 全页唯一则无背景 */
+.mcid-cell {
+  /* 必须 block + 自身省略: inline-block 会被长 id 撑开不触发 .cell 的 text-overflow(12-04 修, 超宽 id 不显省略号) */
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.mcid-dup {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.mcid-g0 { background: #fef7e0; } /* 黄 */
+.mcid-g1 { background: #e6f4ea; } /* 绿 */
+.mcid-g2 { background: #e8f0fe; } /* 蓝 */
+.mcid-g3 { background: #fce8e6; } /* 红 */
+.mcid-g4 { background: #f3e8fd; } /* 紫 */
+.mcid-g5 { background: #e0f7fa; } /* 青 */
+.mcid-g6 { background: #ffebee; box-shadow: inset 0 0 0 1px #f2b8bb; } /* 粉 */
+.mcid-g7 { background: #efebe9; box-shadow: inset 0 0 0 1px #cfc7c1; } /* 棕灰 */
+/* 12-04 扩到 24 色: 100 条/页典型 13 个重复组, 8 色会循环撞色 */
+.mcid-g8 { background: #fff3e0; } /* 橙 */
+.mcid-g9 { background: #e8eaf6; } /* 靛 */
+.mcid-g10 { background: #f9fbe7; } /* 青柠 */
+.mcid-g11 { background: #fbe9ec; } /* 玫红 */
+.mcid-g12 { background: #e0f2f1; } /* 薄荷 */
+.mcid-g13 { background: #fdf3e7; } /* 杏 */
+.mcid-g14 { background: #e1f5fe; } /* 天蓝 */
+.mcid-g15 { background: #fbe9e7; box-shadow: inset 0 0 0 1px #ffab91; } /* 珊瑚 */
+.mcid-g16 { background: #ede7f6; } /* 薰衣草 */
+.mcid-g17 { background: #f5f0e1; } /* 卡其 */
+.mcid-g18 { background: #e0f2f1; box-shadow: inset 0 0 0 1px #80cbc4; } /* 水鸭 */
+.mcid-g19 { background: #fff8e1; box-shadow: inset 0 0 0 1px #ffe082; } /* 桃 */
+.mcid-g20 { background: #eceff1; box-shadow: inset 0 0 0 1px #b0bec5; } /* 石板 */
+.mcid-g21 { background: #f1f8e9; box-shadow: inset 0 0 0 1px #aed581; } /* 橄榄 */
+.mcid-g22 { background: #fce4ec; box-shadow: inset 0 0 0 1px #f48fb1; } /* 酒红 */
+.mcid-g23 { background: #efebe9; box-shadow: inset 0 0 0 1px #a1887f; } /* 茶 */
+
 
 // cloak 标签(top:-8px)向上超出 .cell, Element 的 .cell 自带 overflow:hidden 会把标签裁掉 → 漏斗列单独放开裁剪
 :deep(.google-table td.col-funnel .cell) {
