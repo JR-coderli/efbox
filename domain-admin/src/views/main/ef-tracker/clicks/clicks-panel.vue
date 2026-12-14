@@ -1018,6 +1018,10 @@ const DEFAULT_COLUMNS = [
   { key: 's5', label: 's5', type: 'plain', prop: 's5', minWidth: 90, overflow: true, defaultHidden: true },
   { key: 'user_agent', label: 'user_agent', type: 'plain', prop: 'user_agent', minWidth: 220, overflow: true, defaultHidden: true, dupGroup: true },
   { key: 'lander_url', label: 'lander_url', type: 'plain', prop: 'lander_url', minWidth: 220, overflow: true },
+  // offer_url 列(2026-12-14): 最终 Offer 地址(占位符已替换)。后端 /query/clicks 的 final_offer_url 已把两种流程合并——
+  // 直跳=点击行的 offer_url; 经 LP=该点击最新一条 LP 点击的 offer_url; 未点 CTA / 回写未完成为空。
+  // 已有列设置的用户由 mergeColumns 自动把新列补在末尾(默认可见), 不用手动开启。
+  { key: 'offer_url', label: 'offer_url', type: 'plain', prop: 'final_offer_url', minWidth: 260, overflow: true },
   // preview_url 列已去掉(2026-12-03): 打开落地页预览的入口并入预览图列的跳转图标; 库中残留的该列设置由 mergeColumns 自动剔除
   { key: 'referer', label: 'referer', type: 'plain', prop: 'referer', minWidth: 220, overflow: true, defaultHidden: true }
 ]
