@@ -10,6 +10,26 @@ const formatCurrency = require('../utils/format-currency')
 const operationLogService = require('../service/operation-log.service')
 const { OUTPUT_BASE_URL } = require('../config/server')
 
+// 将前端传入的 PDF 首页缩略图 base64 落盘到同目录，返回相对路径
+// （独立模块函数，避免控制器方法被路由解构调用时丢失 this）
+function saveThumbnail(destination, thumbnailBase64) {
+  if (!thumbnailBase64) return null
+  try {
+    const matches = thumbnailBase64.match(/^data:image\/\w+;base64,(.+)$/)
+    if (matches) {
+      const buffer = Buffer.from(matches[1], 'base64')
+      const thumbDir = path.join(destination)
+      const thumbFilename = `thumb_${Date.now()}-${Math.random().toString(16).slice(2)}.jpg`
+      const thumbFullPath = path.join(thumbDir, thumbFilename)
+      fs.writeFileSync(thumbFullPath, buffer)
+      return `${destination}/${thumbFilename}`
+    }
+  } catch {
+
+  }
+  return null
+}
+
 class CusAttachmentsController {
 
   async create(ctx, next) {
@@ -413,24 +433,7 @@ class CusAttachmentsController {
     }
 
     const { filename, mimetype, size, destination } = file
-
-    let thumbnailPath = null
-    const thumbnailBase64 = ctx.request.body?.thumbnail
-    if (thumbnailBase64) {
-      try {
-        const matches = thumbnailBase64.match(/^data:image\/\w+;base64,(.+)$/)
-        if (matches) {
-          const buffer = Buffer.from(matches[1], 'base64')
-          const thumbDir = path.join(destination)
-          const thumbFilename = `thumb_${Date.now()}-${Math.random().toString(16).slice(2)}.jpg`
-          const thumbFullPath = path.join(thumbDir, thumbFilename)
-          fs.writeFileSync(thumbFullPath, buffer)
-          thumbnailPath = `${destination}/${thumbFilename}`
-        }
-      } catch {
-
-      }
-    }
+    const thumbnailPath = saveThumbnail(destination, ctx.request.body?.thumbnail)
 
     const result = await customerService.createStatement({
       customer_attachment_id: cusAttachmentId,
@@ -478,6 +481,69 @@ class CusAttachmentsController {
     ctx.body = {
       code: 0,
       message: '对账单已删除'
+    }
+  }
+
+
+  // 收款管理收款水单：上传（multer 落盘后入库，PDF 附带前端生成的首页缩略图）
+  async uploadVoucher(ctx, next) {
+    const { cusAttachmentId } = ctx.params
+    const file = ctx.request.file
+
+    if (!file) {
+      ctx.body = { code: -1, message: '请选择文件' }
+      return
+    }
+
+    const { filename, mimetype, size, destination } = file
+    const thumbnailPath = saveThumbnail(destination, ctx.request.body?.thumbnail)
+
+    const result = await customerService.createVoucher({
+      customer_attachment_id: cusAttachmentId,
+      filename,
+      mimetype,
+      size,
+      destination,
+      thumbnail: thumbnailPath
+    })
+
+    operationLogService.log(
+      ctx.user.id,
+      ctx.user.name,
+      'invoice',
+      'create',
+      `上传收款水单: ${filename}`,
+      null,
+      { filename, cusAttachmentId }
+    )
+
+    ctx.body = {
+      code: 0,
+      message: '收款水单上传成功',
+      data: { insertId: result.insertId, filename }
+    }
+  }
+
+
+  // 收款管理收款水单：删除
+  async removeVoucher(ctx, next) {
+    const { voucherId } = ctx.params
+
+    await customerService.removeVoucher(voucherId)
+
+    operationLogService.log(
+      ctx.user.id,
+      ctx.user.name,
+      'invoice',
+      'delete',
+      `删除收款水单 voucherId: ${voucherId}`,
+      null,
+      null
+    )
+
+    ctx.body = {
+      code: 0,
+      message: '收款水单已删除'
     }
   }
 

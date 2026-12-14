@@ -145,6 +145,20 @@ class CusAttachmentsService {
   }
 
 
+  // 收款管理收款水单：上传入库 / 删除
+  async createVoucher(info) {
+    const [result] = await connection.execute(
+      `INSERT INTO customer_vouchers (customer_attachment_id, filename, mimetype, size, destination, thumbnail) VALUES (?, ?, ?, ?, ?, ?)`,
+      [info.customer_attachment_id, info.filename, info.mimetype, info.size, info.destination, info.thumbnail || null]
+    )
+    return result
+  }
+
+  async removeVoucher(id) {
+    await connection.execute('DELETE FROM customer_vouchers WHERE id = ?', [id])
+  }
+
+
   async list(cusAttachmentsInfo) {
     const { filters = {}, options = {} } = cusAttachmentsInfo
     const { page = 1, pageSize = 20, orderBy = 'id DESC' } = options
@@ -459,6 +473,22 @@ class CusAttachmentsService {
       }
 
 
+      // 收款水单附件（收款管理上传，随行数据带出）
+      const voucherSql = `
+        SELECT id, customer_attachment_id, filename, mimetype, size, destination, thumbnail, createAt
+        FROM customer_vouchers
+        WHERE customer_attachment_id IN (${attachmentIds.map(() => '?').join(',')})
+      `
+      const [voucherRows] = await connection.execute(voucherSql, attachmentIds)
+      const voucherMap = {}
+      for (const vou of voucherRows) {
+        const key = vou.customer_attachment_id
+        if (!voucherMap[key]) voucherMap[key] = []
+        const { customer_attachment_id, ...rest } = vou
+        voucherMap[key].push(rest)
+      }
+
+
       const formatted = rows.map(item => {
         return {
           id: item.attachment_id,
@@ -478,6 +508,7 @@ class CusAttachmentsService {
           invoice_entity_company_title: item.invoice_entity_company_title || '',
           invoice_entity_sender_mail: item.invoice_entity_sender_mail || '',
           statements: statementMap[item.attachment_id] || [],
+          vouchers: voucherMap[item.attachment_id] || [],
 
           customer: {
             id: item.customer_id,

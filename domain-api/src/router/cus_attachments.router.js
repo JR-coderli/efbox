@@ -1,7 +1,7 @@
 const KoaRouter = require('@koa/router')
 const { verifyAuth, attachRole } = require('../middleware/login.middleware')
-const { handleCustomerStatementUpload } = require('../middleware/file.middleware')
-const { create, remove, update, list, attalist, customerList, generateInvoice, sendEmail, updateRemark, uploadStatement, removeStatement } = require('../controller/cus_attachments.controller')
+const { handleCustomerStatementUpload, handleCustomerVoucherUpload } = require('../middleware/file.middleware')
+const { create, remove, update, list, attalist, customerList, generateInvoice, sendEmail, updateRemark, uploadStatement, removeStatement, uploadVoucher, removeVoucher } = require('../controller/cus_attachments.controller')
 
 
 const cusAttachmentsRouter = new KoaRouter({ prefix: '/cus_attachments' })
@@ -28,6 +28,10 @@ cusAttachmentsRouter.patch('/remark/:cusAttachmentId', verifyAuth, updateRemark)
 // 对账单上传/删除（路径为两段/三段，不会与单段的 /:cusAttachmentId 冲突）
 cusAttachmentsRouter.post('/upload/statement/:cusAttachmentId', verifyAuth, handleCustomerStatementUpload, uploadStatement)
 cusAttachmentsRouter.delete('/statement/:statementId', verifyAuth, removeStatement)
+
+// 收款水单上传/删除
+cusAttachmentsRouter.post('/upload/voucher/:cusAttachmentId', verifyAuth, handleCustomerVoucherUpload, uploadVoucher)
+cusAttachmentsRouter.delete('/voucher/:voucherId', verifyAuth, removeVoucher)
 
 
 module.exports = cusAttachmentsRouter

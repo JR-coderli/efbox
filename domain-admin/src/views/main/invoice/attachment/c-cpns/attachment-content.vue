@@ -897,12 +897,22 @@ function loadColumnSettings() {
       }
 
 
-      for (const col of currentAllColumns) {
+      for (let i = 0; i < currentAllColumns.length; i++) {
+        const col = currentAllColumns[i]
         if (!processedKeys.has(col.key)) {
-          settings.push({
+          let insertIdx = settings.length
+          for (let j = i + 1; j < currentAllColumns.length; j++) {
+            const afterIdx = settings.findIndex(s => s.key === currentAllColumns[j].key)
+            if (afterIdx !== -1) {
+              insertIdx = afterIdx
+              break
+            }
+          }
+          settings.splice(insertIdx, 0, {
             key: col.key,
             visible: !col.defaultHidden
           })
+          processedKeys.add(col.key)
         }
       }
 

@@ -58,6 +58,11 @@ const uploadCustomerStatement = multer({ storage: storages.storage10 })
 const handleCustomerStatementUpload = uploadCustomerStatement.single('customer_statement')
 
 
+// 收款管理收款水单
+const uploadCustomerVoucher = multer({ storage: storages.storage12 })
+const handleCustomerVoucherUpload = uploadCustomerVoucher.single('customer_voucher')
+
+
 // LP 产品媒体(图片/视频)
 const uploadLpMedia = multer({ storage: storages.storage11 });
 const handleLpMediaUpload = uploadLpMedia.single('media') // 前端 input 的 name 属性需为 'media'
@@ -74,6 +79,7 @@ module.exports = {
   handleVoucherUpload,
   handleStatementUpload,
   handleCustomerStatementUpload,
+  handleCustomerVoucherUpload,
   handleLpMediaUpload
 }
 

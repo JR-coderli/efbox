@@ -104,6 +104,14 @@ const contentConfig = {
     },
 
     {
+      type: 'custom',
+      slotName: 'vouchers',
+      label: '收款水单',
+      prop: 'vouchers',
+      width: '170'
+    },
+
+    {
       type: 'custom-header',
       slotName: 'amount_received',
       label: '收款金额',

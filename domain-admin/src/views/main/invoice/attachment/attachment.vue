@@ -218,6 +218,52 @@
         </el-tooltip>
       </template>
 
+      <!-- 收款水单（双击打开预览气泡，支持上传/粘贴/删除，风格对齐付款追踪水单列） -->
+      <template #vouchers="scope">
+        <el-tooltip effect="light" placement="top" :show-after="500" :disabled="!scope.vouchers || scope.vouchers.length === 0">
+          <template #content>
+            <div class="file-tooltip" v-if="scope.vouchers && scope.vouchers.length > 0">
+              <div v-for="vou in scope.vouchers" :key="vou.id">{{ vou.filename }}</div>
+            </div>
+          </template>
+          <div
+            class="upload-cell"
+            :class="{ 'has-files': scope.vouchers && scope.vouchers.length > 0, 'is-active': preview.visible && preview.trackId === scope.id && preview.type === 'voucher' }"
+            @dblclick.stop="openPreview($event, scope.vouchers || [], 0, scope.id, 'voucher')"
+          >
+            <template v-if="scope.vouchers && scope.vouchers.length > 0">
+              <div class="file-preview-list">
+                <template v-for="(vou, idx) in scope.vouchers" :key="vou.id">
+                  <div v-if="idx < 3" class="file-preview-item clickable" @click.stop="openFileInDialog(vou)">
+                    <el-image
+                      v-if="isImage(vou.mimetype)"
+                      :src="getFileUrl(vou.destination, vou.filename)"
+                      fit="cover"
+                      class="preview-img"
+                    />
+                    <img
+                      v-else-if="vou.thumbnail"
+                      :src="getFileUrl(vou.thumbnail)"
+                      class="preview-img pdf-thumb"
+                    />
+                    <div v-else class="file-type-icon">{{ getFileExt(vou.filename) }}</div>
+                  </div>
+                </template>
+                <span v-if="scope.vouchers.length > 3" class="file-more clickable" @click.stop="openFileInDialog(scope.vouchers[0])">+{{ scope.vouchers.length - 3 }}</span>
+              </div>
+            </template>
+            <span v-else class="upload-hint" data-text="双击上传收款水单"></span>
+            <span
+              v-if="scope.vouchers && scope.vouchers.length > 0"
+              class="cell-dropdown-arrow"
+              @click.stop="openPreview($event, scope.vouchers || [], 0, scope.id, 'voucher')"
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14"><path d="M7 10l5 5 5-5z" fill="currentColor"/></svg>
+            </span>
+          </div>
+        </el-tooltip>
+      </template>
+
       <!-- 5. 收款状态 -->
       <template #payment_status="scope">
         <template v-if="scope.payment_status === '已收款'">
@@ -303,7 +349,7 @@
       </template>
     </attachment-modal>
 
-    <!-- 文件预览气泡（teleport 到 body，风格对齐付款追踪） -->
+    <!-- 文件预览气泡（teleport 到 body，风格对齐付款追踪；对账单 / 收款水单列共用） -->
     <teleport to="body">
         <div
           v-if="preview.visible"
@@ -401,7 +447,7 @@
       </div>
     </teleport>
 
-    <!-- 文件页内预览弹窗: 共用组件(发票文件名列 + 对账单列共用; 图片可缩放 / PDF / xlsx·xls·csv 表格), 不再新窗口 -->
+    <!-- 文件页内预览弹窗: 共用组件(发票文件名列 + 对账单列 + 收款水单列共用; 图片可缩放 / PDF / xlsx·xls·csv 表格), 不再新窗口 -->
     <FilePreviewDialog ref="filePreviewRef" />
   </div>
 </template>
@@ -738,7 +784,6 @@ function startEdit(event, id, startValue) {
   editingRowId.value = id
   editText.value = startValue
 
-
   const target = event.currentTarget
   const rect = target.getBoundingClientRect()
 
@@ -747,6 +792,7 @@ function startEdit(event, id, startValue) {
     left: rect.left + 'px'
   }
 
+  if (preview.visible) closePreview()
 
   nextTick(() => {
     inputRef.value?.focus()
@@ -896,12 +942,12 @@ systemStore.$onAction(({ name, after }) => {
 })
 
 
-// ========== 对账单附件：预览气泡 + 上传/粘贴/删除（风格对齐付款追踪） ==========
+// ========== 对账单 / 收款水单附件：预览气泡 + 上传/粘贴/删除（风格对齐付款追踪） ==========
 const preview = reactive({
   visible: false,
   files: [],
   trackId: null,
-  type: 'statement' // 收款管理目前只有对账单一种
+  type: null // 'statement' | 'voucher'
 })
 const previewPlacement = ref('bottom')
 const confirmDeleteId = ref(null)
@@ -909,10 +955,16 @@ const previewFileInput = ref(null)
 const previewBubbleStyle = ref({})
 const previewArrowStyle = ref({})
 
+// 各类型附件对应的行字段名 / 上传表单字段 / 上传与删除路径段
+const fileTypeMap = {
+  statement: { rowField: 'statements', formField: 'customer_statement', urlSeg: 'statement' },
+  voucher: { rowField: 'vouchers', formField: 'customer_voucher', urlSeg: 'voucher' }
+}
+
 function openPreview(event, files, index, trackId, type) {
   const rect = event.currentTarget?.getBoundingClientRect() || event.target?.getBoundingClientRect()
   if (!rect) return
-  preview.files = files
+  preview.files = [...files]
   preview.trackId = trackId
   preview.type = type
 
@@ -962,24 +1014,25 @@ function refreshAttachmentList() {
     role_name: loginStore.userInfo.role.name || '',
     user_id: loginStore.userInfo.id
   }
-  systemStore.postPageListAction(contentConfig.pageName, queryInfo, 'attalist')
+  return systemStore.postPageListAction(contentConfig.pageName, queryInfo, 'attalist')
 }
 
 // 上传/删除后用最新行数据同步预览气泡里的文件列表
 function refreshPreviewFiles() {
-  if (!preview.trackId) return
+  if (!preview.trackId || !preview.type) return
   const list = attachmentContentRef.value?.pageList || []
   const row = list.find(item => item.id === preview.trackId)
   if (!row) return
-  preview.files = row.statements || []
+  const field = fileTypeMap[preview.type]?.rowField
+  preview.files = (field && row[field]) ? [...row[field]] : []
 }
 
 function previewFile(file) {
-  // 对账单下拉面板的"预览"与列内缩略图保持一致, 走页内弹窗(本页 preview.type 只有 statement 一种)
+  // 下拉面板的"预览"与列内缩略图保持一致, 对账单/收款水单均走页内弹窗
   openFileInDialog(file)
 }
 
-// 文件页内预览弹窗(替代新窗口; 发票文件名列 + 对账单列共用): 交给共用组件 FilePreviewDialog,
+// 文件页内预览弹窗(替代新窗口; 发票文件名列 + 对账单列 + 收款水单列共用): 交给共用组件 FilePreviewDialog,
 // 支持图片缩放 / PDF / xlsx·xls·csv 表格; 类型由组件按扩展名判断(文件名列插槽没有 mimetype 也能识别)
 const filePreviewRef = ref(null)
 function openFileInDialog(file) {
@@ -1013,8 +1066,11 @@ function triggerPreviewUpload() {
 async function uploadFilesToPreview(files) {
   if (!files || files.length === 0 || !preview.trackId) return
 
-  const fieldName = 'customer_statement'
-  const uploadUrl = `${BASE_URL}/cus_attachments/upload/statement/${preview.trackId}`
+  const currentTrackId = preview.trackId
+  const currentType = preview.type
+  const typeConf = fileTypeMap[currentType] || fileTypeMap.statement
+  const fieldName = typeConf.formField
+  const uploadUrl = `${BASE_URL}/cus_attachments/upload/${typeConf.urlSeg}/${currentTrackId}`
   const token = localCache.getCache(LOGIN_TOKEN)
 
 
@@ -1088,9 +1144,10 @@ async function uploadFilesToPreview(files) {
 
   if (successCount > 0) {
     ElNotification({ message: `${successCount}个文件上传成功`, type: 'success', duration: 2000 })
-    refreshAttachmentList()
-    await nextTick()
-    refreshPreviewFiles()
+    await refreshAttachmentList()
+    if (preview.visible && preview.trackId === currentTrackId && preview.type === currentType) {
+      refreshPreviewFiles()
+    }
   } else {
 
     preview.files = preview.files.filter(f => !f.isUploading)
@@ -1117,10 +1174,12 @@ async function deleteFile(file) {
   if (!file || !preview.trackId) return
 
 
+  const fileType = preview.type
   const trackId = preview.trackId
 
   try {
-    const url = `${BASE_URL}/cus_attachments/statement/${file.id}`
+    const type = fileTypeMap[fileType]?.urlSeg || 'statement'
+    const url = `${BASE_URL}/cus_attachments/${type}/${file.id}`
     const token = localCache.getCache(LOGIN_TOKEN)
     const res = await fetch(url, {
       method: 'DELETE',
@@ -1134,10 +1193,9 @@ async function deleteFile(file) {
       if (preview.files.length === 0) {
         closePreview()
       }
-      refreshAttachmentList()
+      await refreshAttachmentList()
 
-      if (preview.visible && preview.trackId === trackId) {
-        await nextTick()
+      if (preview.visible && preview.trackId === trackId && preview.type === fileType) {
         refreshPreviewFiles()
       }
     } else {
@@ -1184,7 +1242,7 @@ async function generatePdfThumbnail(arrayBuffer) {
 }
 
 
-// 预览气泡打开时支持 Ctrl+V 粘贴上传
+// 预览气泡打开时支持 Ctrl+V 粘贴上传（对账单 / 收款水单按当前气泡类型走对应接口）
 async function handlePaste(event) {
   if (!preview.visible || !preview.trackId) return
   const files = event.clipboardData?.files
