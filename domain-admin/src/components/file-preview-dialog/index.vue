@@ -1,27 +1,75 @@
 <template>
-  <!-- 图片: Element Plus 全屏图片查看器 —— 与落地页列表点击预览图(el-image preview-src-list)用的是同一个组件、同一套参数:
-       滚轮/按钮缩放、旋转、翻转、拖动, 点遮罩或 ESC 关闭 -->
+  <!-- 图片(无论列表全为图片还是混合类型, 只要当前项是图片): 始终走 Element Plus 全屏图片查看器,
+       保持原本干净无白底的全屏预览体验(缩放/旋转/拖动/ESC 关闭);
+       多附件时原生显示左右切换箭头、底部序号+文件名指示器, 支持键盘 ←/→ 切换;
+       切到非图片(PDF/表格等)时通过 @switch 自动无缝切换至下方弹窗预览 -->
   <el-image-viewer
-    v-if="viewerUrl"
-    :url-list="[viewerUrl]"
+    v-if="viewerVisible"
+    :url-list="viewerUrlList"
+    :initial-index="activeIndex"
+    :show-progress="hasMultiple"
+    :z-index="10010"
     teleported
     hide-on-click-modal
     close-on-press-escape
-    @close="viewerUrl = ''"
-  />
+    @switch="onViewerSwitch"
+    @close="closeViewer"
+  >
+    <template v-if="hasMultiple" #progress="{ activeIndex: vIdx, total }">
+      <div class="fp-viewer-progress">
+        <span class="fp-viewer-counter">{{ vIdx + 1 }} / {{ total }}</span>
+        <span v-if="fileList[vIdx]?.filename" class="fp-viewer-name" :title="fileList[vIdx].filename">
+          {{ fileList[vIdx].filename }}
+        </span>
+      </div>
+    </template>
+  </el-image-viewer>
 
-  <!-- 非图片(PDF / xlsx·xls·csv 表格 / 其他): 页内弹窗, 替代 window.open 新窗口。
+  <!-- 非图片(PDF / xlsx·xls·csv 表格 / 其他): 白色底页内弹窗, 替代 window.open 新窗口。
        固定高度 + 弹性布局: 顶边距 4vh + 82vh < 100vh 不出滚动条; destroy-on-close 关闭即卸载 iframe / 大表格 DOM -->
   <el-dialog
     v-model="visible"
-    :title="file.filename"
+    :z-index="10010"
     width="86%"
     top="4vh"
     style="max-width: 1400px;"
     class="file-preview-dialog"
     destroy-on-close
-    @closed="reset"
+    @closed="onDialogClosed"
   >
+    <template #header>
+      <div class="fp-header">
+        <span class="fp-title" :title="file.filename">{{ file.filename }}</span>
+        <span v-if="hasMultiple" class="fp-header-indicator">{{ activeIndex + 1 }} / {{ fileList.length }}</span>
+      </div>
+    </template>
+
+    <!-- 多附件左右切换指示箭头（对齐 el-image-viewer 视觉风格，置于弹窗两侧不遮挡内容） -->
+    <template v-if="hasMultiple">
+      <button
+        type="button"
+        class="fp-nav-btn fp-nav-prev"
+        title="上一个附件 (←)"
+        aria-label="上一个附件"
+        @click.stop="goPrev"
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="fp-nav-btn fp-nav-next"
+        title="下一个附件 (→)"
+        aria-label="下一个附件"
+        @click.stop="goNext"
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" fill="currentColor" />
+        </svg>
+      </button>
+    </template>
+
     <!-- 表格: sheet 切换 + 行数提示 -->
     <div v-if="kind === 'sheet' && !loading" class="fp-toolbar">
       <div v-if="sheetNames.length > 1" class="fp-sheet-tabs">
@@ -40,7 +88,13 @@
 
     <div ref="stageRef" class="fp-stage">
       <div v-if="loading" class="fp-center">加载中…</div>
-      <iframe v-else-if="kind === 'pdf'" :src="file.url" class="fp-pdf" title="PDF preview" />
+      <iframe
+        v-else-if="kind === 'pdf'"
+        :key="file.url"
+        :src="file.url"
+        class="fp-pdf"
+        title="PDF preview"
+      />
       <template v-else-if="kind === 'sheet'">
         <table v-if="rows.length" class="fp-sheet">
           <tbody>
@@ -55,57 +109,222 @@
     </div>
 
     <template #footer>
-      <a class="fp-open-new" :href="file.url" target="_blank" rel="noopener">在新窗口打开</a>
-      <el-button @click="visible = false">关闭</el-button>
+      <div class="fp-footer">
+        <div v-if="hasMultiple" class="fp-footer-nav">
+          <button type="button" class="fp-footer-nav-btn" title="上一个附件 (←)" @click="goPrev">
+            <svg viewBox="0 0 24 24" width="16" height="16">
+              <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor" />
+            </svg>
+            <span>上一个</span>
+          </button>
+          <span class="fp-footer-counter">{{ activeIndex + 1 }} / {{ fileList.length }}</span>
+          <button type="button" class="fp-footer-nav-btn" title="下一个附件 (→)" @click="goNext">
+            <span>下一个</span>
+            <svg viewBox="0 0 24 24" width="16" height="16">
+              <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+        <div class="fp-footer-actions">
+          <a class="fp-open-new" :href="file.url" target="_blank" rel="noopener">在新窗口打开</a>
+          <el-button @click="visible = false">关闭</el-button>
+        </div>
+      </div>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, watch, onUnmounted } from 'vue'
 
 /**
  * 文件页内预览。付款管理 / 收款管理共用。
- * 用法: <FilePreviewDialog ref="fpRef" /> ; fpRef.value.open({ url, filename, mimetype? })
- *   url 必传(调用方自己拼好可访问的完整地址); 类型按扩展名判断为主(mimetype 对 xlsx/xls 常是
- *   application/octet-stream, 不可靠), 图片额外参考 mimetype。
- * 图片 → 全屏图片查看器(同落地页列表); PDF → iframe; xlsx/xls/csv → SheetJS 浏览器内解析; 其他 → 新窗口入口
+ * 用法: <FilePreviewDialog ref="fpRef" />
+ *   单文件: fpRef.value.open({ url, filename, mimetype? })
+ *   多文件: fpRef.value.open({ list: [{ url, filename, mimetype? }, ...], index? })
+ *     - 当前附件为图片 → 干净无白底的全屏图片查看器(el-image-viewer)
+ *     - 当前附件为 PDF / xlsx·xls·csv / 其他 → 白色底页内预览弹窗(el-dialog)
+ *     - 多附件时两种视图均支持左右指示器箭头、序号提示及键盘 ←/→ 切换，跨图片与非图片自动互切
  */
 
-const viewerUrl = ref('') // 非空 = 显示全屏图片查看器(图片走这条路, 不进弹窗)
+// 非图片项在 el-image-viewer 的占位图(1x1 透明像素), 保证 urlList 长度与完整附件列表一致以启用左右箭头,
+// 同时切到非图片项时立刻通过 @switch 卸载 viewer 转入弹窗, 避免发出无效图片请求或闪现裂图
+const EMPTY_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
+const viewerVisible = ref(false)
 const visible = ref(false)
-const file = ref({ url: '', filename: '', mimetype: '' })
+const fileList = ref([])
+const activeIndex = ref(0)
 const kind = ref('other') // image | pdf | sheet | other
 const loading = ref(false)
+
+// el-image-viewer 仅在内部 hide() 时恢复 body.style.overflow, 若由父组件 v-if 卸载(如切往 PDF 弹窗)需手动恢复
+let savedBodyOverflow = ''
+
+const file = computed(() => fileList.value[activeIndex.value] || { url: '', filename: '', mimetype: '' })
+const hasMultiple = computed(() => fileList.value.length > 1)
+const viewerUrlList = computed(() =>
+  fileList.value.map(item => (detectKind(item) === 'image' ? item.url : EMPTY_PIXEL))
+)
 
 // ===== 类型识别 =====
 const IMG_EXT = /\.(jpe?g|png|gif|webp|bmp|svg|avif)$/i
 const SHEET_EXT = /\.(xlsx|xlsm|xls|csv)$/i
 function detectKind(f) {
-  const name = f.filename || ''
-  const mime = f.mimetype || ''
+  const name = f?.filename || ''
+  const mime = f?.mimetype || ''
   if (IMG_EXT.test(name) || mime.startsWith('image/')) return 'image'
   if (/\.pdf$/i.test(name) || mime === 'application/pdf') return 'pdf'
   if (SHEET_EXT.test(name)) return 'sheet'
   return 'other'
 }
 
-// ===== 对外: open({ url, filename, mimetype }) =====
-function open(f) {
+// ===== 对外: open({ url, filename, mimetype } | { list, index }) =====
+function open(payload) {
   reset()
-  file.value = { url: f.url || '', filename: f.filename || '', mimetype: f.mimetype || '' }
-  if (!file.value.url) return
-  kind.value = detectKind(file.value)
-  if (kind.value === 'image') {
-    viewerUrl.value = file.value.url
+  if (!payload) return
+
+  let items = []
+  let startIdx = 0
+
+  if (Array.isArray(payload.list) && payload.list.length > 0) {
+    const rawIdx = typeof payload.index === 'number' ? payload.index : 0
+    let mappedIdx = 0
+    for (let i = 0; i < payload.list.length; i++) {
+      const item = payload.list[i]
+      if (!item || !item.url) continue
+      if (i === rawIdx) mappedIdx = items.length
+      items.push({
+        url: item.url,
+        filename: item.filename || '',
+        mimetype: item.mimetype || ''
+      })
+    }
+    startIdx = Math.max(0, Math.min(mappedIdx, items.length - 1))
+  } else if (payload.url) {
+    items = [{
+      url: payload.url,
+      filename: payload.filename || '',
+      mimetype: payload.mimetype || ''
+    }]
+    startIdx = 0
+  }
+
+  if (!items.length) return
+
+  fileList.value = items
+  activeIndex.value = startIdx
+  showCurrentItem()
+}
+
+function isOpen() {
+  return viewerVisible.value || visible.value
+}
+defineExpose({ open, isOpen })
+
+// 按当前索引对应文件的类型决定使用全屏图片查看器还是白底弹窗
+function showCurrentItem() {
+  const cur = file.value
+  if (!cur?.url) return
+
+  const curKind = detectKind(cur)
+  if (curKind === 'image') {
+    kind.value = 'image'
+    visible.value = false
+    if (!viewerVisible.value) {
+      savedBodyOverflow = document.body.style.overflow
+      viewerVisible.value = true
+    }
     return
   }
+
+  // 非图片: 若先前在图片查看器中, 先卸载查看器并恢复 body overflow, 再打开弹窗
+  if (viewerVisible.value) {
+    viewerVisible.value = false
+    document.body.style.overflow = savedBodyOverflow
+  }
   visible.value = true
-  if (kind.value === 'sheet') loadWorkbook(file.value.url)
+  loadCurrentDialogFile()
 }
-defineExpose({ open })
+
+function onViewerSwitch(idx) {
+  activeIndex.value = idx
+  const cur = fileList.value[idx]
+  if (!cur) return
+  if (detectKind(cur) !== 'image') {
+    // 切到了 PDF / 表格等非图片附件: 立即切到白底弹窗预览
+    viewerVisible.value = false
+    document.body.style.overflow = savedBodyOverflow
+    visible.value = true
+    loadCurrentDialogFile()
+  }
+}
+
+function closeViewer() {
+  viewerVisible.value = false
+  if (!visible.value) {
+    reset()
+  }
+}
+
+function onDialogClosed() {
+  // 若是从弹窗切到全屏图片查看器(或已重新打开), 不要清空状态
+  if (viewerVisible.value || visible.value) return
+  reset()
+}
+
+// ===== 弹窗模式多附件切换 =====
+function goPrev() {
+  if (!hasMultiple.value) return
+  const len = fileList.value.length
+  activeIndex.value = (activeIndex.value - 1 + len) % len
+  showCurrentItem()
+}
+
+function goNext() {
+  if (!hasMultiple.value) return
+  const len = fileList.value.length
+  activeIndex.value = (activeIndex.value + 1) % len
+  showCurrentItem()
+}
+
+let loadSeq = 0
+function loadCurrentDialogFile() {
+  const cur = file.value
+  loadSeq++
+  loading.value = false
+  rows.value = []
+  sheetNames.value = []
+  activeSheet.value = 0
+  totalRows.value = 0
+  workbook = null
+
+  if (!cur?.url) {
+    kind.value = 'other'
+    return
+  }
+
+  kind.value = detectKind(cur)
+  if (kind.value === 'sheet') {
+    loadWorkbook(cur.url, cur.filename, loadSeq)
+  }
+  nextTick(() => {
+    const st = stageRef.value
+    if (st) {
+      st.scrollLeft = 0
+      st.scrollTop = 0
+    }
+  })
+}
 
 function reset() {
+  loadSeq++
+  if (viewerVisible.value) {
+    viewerVisible.value = false
+    document.body.style.overflow = savedBodyOverflow
+  }
+  fileList.value = []
+  activeIndex.value = 0
   kind.value = 'other'
   loading.value = false
   rows.value = []
@@ -113,8 +332,36 @@ function reset() {
   activeSheet.value = 0
   totalRows.value = 0
   workbook = null
-  viewerUrl.value = ''
 }
+
+// ===== 弹窗模式键盘 ← / → 切换 =====
+function onDialogKeydown(e) {
+  if (!visible.value || !hasMultiple.value) return
+  const tag = e.target?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault()
+    goPrev()
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault()
+    goNext()
+  }
+}
+
+watch(visible, (val) => {
+  if (val) {
+    window.addEventListener('keydown', onDialogKeydown)
+  } else {
+    window.removeEventListener('keydown', onDialogKeydown)
+  }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onDialogKeydown)
+  if (viewerVisible.value) {
+    document.body.style.overflow = savedBodyOverflow
+  }
+})
 
 // ===== 表格预览(xlsx / xls / csv) =====
 // SheetJS 用动态 import 懒加载: 只有真的预览表格时才拉这个包(独立 chunk, 不进首屏)。
@@ -135,26 +382,31 @@ const sheetHint = computed(() => {
     : `共 ${totalRows.value} 行`
 })
 
-async function loadWorkbook(url) {
+async function loadWorkbook(url, filename, seq) {
   loading.value = true
   try {
     const [mod, res] = await Promise.all([import('xlsx'), fetch(url)])
+    if (seq !== loadSeq) return
     if (!res.ok) throw new Error('HTTP ' + res.status)
     xlsxMod = mod
     const buf = await res.arrayBuffer()
+    if (seq !== loadSeq) return
     // CSV 是纯文本: SheetJS 对无 BOM 的字节数组默认按 Latin-1 解码, 中文会乱码 → 自己解码后以字符串传入;
     // xlsx / xls 是二进制(内部 UTF-8 / UTF-16), 直接 arrayBuffer
-    workbook = /\.csv$/i.test(file.value.filename || '')
+    workbook = /\.csv$/i.test(filename || '')
       ? xlsxMod.read(decodeText(buf), { type: 'string' })
       : xlsxMod.read(buf, { type: 'array' })
     sheetNames.value = workbook.SheetNames.slice()
     activeSheet.value = 0
     renderActiveSheet()
   } catch (err) {
+    if (seq !== loadSeq) return
     console.error('[file-preview] 表格解析失败:', err)
     rows.value = []
   } finally {
-    loading.value = false
+    if (seq === loadSeq) {
+      loading.value = false
+    }
   }
 }
 
@@ -190,7 +442,7 @@ function switchSheet(i) {
 </script>
 
 <style lang="less">
-/* 全局样式(不加 scoped): el-dialog 是组件根节点且经 EP 内部 teleport 渲染, scoped 的 :deep() 拿不到祖先作用域属性,
+/* 全局样式(不加 scoped): el-dialog / el-image-viewer 是组件根节点且经 EP 内部 teleport 渲染, scoped 的 :deep() 拿不到祖先作用域属性,
    弹窗的固定高度等规则会静默失效。所有类名带 fp- / file-preview-dialog 前缀, 不会与其他页面冲突 */
 
 /* 固定高度 + 弹性布局: 顶边距 4vh + 弹窗 82vh < 100vh, 不会把遮罩层撑出滚动条; 去掉 EP 默认 margin-bottom:50px。
@@ -200,10 +452,108 @@ function switchSheet(i) {
   margin-bottom: 0;
   display: flex;
   flex-direction: column;
+  position: relative;
 
   .el-dialog__header,
   .el-dialog__footer { flex-shrink: 0; }
   .el-dialog__body { flex: 1; min-height: 0; padding: 10px 16px; display: flex; flex-direction: column; }
+}
+
+.fp-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-right: 28px;
+}
+
+.fp-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--el-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fp-header-indicator {
+  flex-shrink: 0;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: #e8f0fe;
+  color: #1a73e8;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* 弹窗两侧左右切换箭头（与 el-image-viewer__prev/__next 视觉统一） */
+.fp-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background-color: rgba(96, 98, 102, 0.85);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 20;
+  transition: background-color 0.15s, transform 0.15s;
+
+  &:hover {
+    background-color: rgba(32, 33, 36, 0.92);
+    transform: translateY(-50%) scale(1.06);
+  }
+
+  &:active {
+    transform: translateY(-50%) scale(0.96);
+  }
+}
+
+.fp-nav-prev { left: -56px; }
+.fp-nav-next { right: -56px; }
+
+@media (max-width: 960px) {
+  .fp-nav-prev { left: 10px; }
+  .fp-nav-next { right: 10px; }
+}
+
+/* 全屏图片查看器的进度指示器胶囊 */
+.el-image-viewer__progress {
+  border-radius: 16px !important;
+  opacity: 1 !important;
+}
+
+.fp-viewer-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: 16px;
+  background: rgba(32, 33, 36, 0.78);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  max-width: 72vw;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.fp-viewer-counter {
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.fp-viewer-name {
+  opacity: 0.88;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 图片查看器里图片最大占 65vw × 75vh —— 与落地页列表(landers.vue 的全局规则)一致, 这里再声明一份保证未进过该页时也生效 */
@@ -294,6 +644,55 @@ function switchSheet(i) {
   font-size: 14px;
 
   a { color: var(--el-color-primary); }
+}
+
+.fp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fp-footer-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fp-footer-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  background: #fff;
+  color: #3c4043;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+
+  &:hover {
+    border-color: #1a73e8;
+    color: #1a73e8;
+    background: #f0f5ff;
+  }
+}
+
+.fp-footer-counter {
+  font-size: 13px;
+  font-weight: 500;
+  color: #5f6368;
+  min-width: 44px;
+  text-align: center;
+  user-select: none;
+}
+
+.fp-footer-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
 }
 
 .fp-open-new {

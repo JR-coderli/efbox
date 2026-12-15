@@ -188,7 +188,7 @@
             <template v-if="scope.statements && scope.statements.length > 0">
               <div class="file-preview-list">
                 <template v-for="(sta, idx) in scope.statements" :key="sta.id">
-                  <div v-if="idx < 3" class="file-preview-item clickable" @click.stop="openFileInDialog(sta)">
+                  <div v-if="idx < 3" class="file-preview-item clickable" @click.stop="openFileInDialog(sta, scope.statements, idx)">
                     <el-image
                       v-if="isImage(sta.mimetype)"
                       :src="getFileUrl(sta.destination, sta.filename)"
@@ -203,7 +203,7 @@
                     <div v-else class="file-type-icon">{{ getFileExt(sta.filename) }}</div>
                   </div>
                 </template>
-                <span v-if="scope.statements.length > 3" class="file-more clickable" @click.stop="openFileInDialog(scope.statements[0])">+{{ scope.statements.length - 3 }}</span>
+                <span v-if="scope.statements.length > 3" class="file-more clickable" @click.stop="openFileInDialog(scope.statements[3] || scope.statements[0], scope.statements, scope.statements.length > 3 ? 3 : 0)">+{{ scope.statements.length - 3 }}</span>
               </div>
             </template>
             <span v-else class="upload-hint" data-text="双击上传对账单"></span>
@@ -234,7 +234,7 @@
             <template v-if="scope.vouchers && scope.vouchers.length > 0">
               <div class="file-preview-list">
                 <template v-for="(vou, idx) in scope.vouchers" :key="vou.id">
-                  <div v-if="idx < 3" class="file-preview-item clickable" @click.stop="openFileInDialog(vou)">
+                  <div v-if="idx < 3" class="file-preview-item clickable" @click.stop="openFileInDialog(vou, scope.vouchers, idx)">
                     <el-image
                       v-if="isImage(vou.mimetype)"
                       :src="getFileUrl(vou.destination, vou.filename)"
@@ -249,7 +249,7 @@
                     <div v-else class="file-type-icon">{{ getFileExt(vou.filename) }}</div>
                   </div>
                 </template>
-                <span v-if="scope.vouchers.length > 3" class="file-more clickable" @click.stop="openFileInDialog(scope.vouchers[0])">+{{ scope.vouchers.length - 3 }}</span>
+                <span v-if="scope.vouchers.length > 3" class="file-more clickable" @click.stop="openFileInDialog(scope.vouchers[3] || scope.vouchers[0], scope.vouchers, scope.vouchers.length > 3 ? 3 : 0)">+{{ scope.vouchers.length - 3 }}</span>
               </div>
             </template>
             <span v-else class="upload-hint" data-text="双击上传收款水单"></span>
@@ -1028,14 +1028,25 @@ function refreshPreviewFiles() {
 }
 
 function previewFile(file) {
-  // 下拉面板的"预览"与列内缩略图保持一致, 对账单/收款水单均走页内弹窗
-  openFileInDialog(file)
+  // 下拉面板的"预览"与列内缩略图保持一致, 传入当前完整附件列表以支持左右切换
+  const validFiles = (preview.files || []).filter(f => !f.isUploading)
+  const idx = validFiles.findIndex(f => (file.id != null ? f.id === file.id : f === file))
+  openFileInDialog(file, validFiles, idx >= 0 ? idx : 0)
 }
 
 // 文件页内预览弹窗(替代新窗口; 发票文件名列 + 对账单列 + 收款水单列共用): 交给共用组件 FilePreviewDialog,
-// 支持图片缩放 / PDF / xlsx·xls·csv 表格; 类型由组件按扩展名判断(文件名列插槽没有 mimetype 也能识别)
+// 支持图片缩放 / PDF / xlsx·xls·csv 表格; 传入 list 时支持在放大视图内左右切换上一个/下一个附件并显示指示器
 const filePreviewRef = ref(null)
-function openFileInDialog(file) {
+function openFileInDialog(file, list, index = 0) {
+  if (Array.isArray(list) && list.length > 0) {
+    const mapped = list.map(item => ({
+      url: getFileUrl(item.destination, item.filename),
+      filename: item.filename || '',
+      mimetype: item.mimetype || ''
+    }))
+    filePreviewRef.value?.open({ list: mapped, index })
+    return
+  }
   const url = getFileUrl(file.destination, file.filename)
   if (!url) return
   filePreviewRef.value?.open({ url, filename: file.filename || '', mimetype: file.mimetype || '' })
@@ -1253,6 +1264,8 @@ async function handlePaste(event) {
 
 function handlePreviewKeydown(event) {
   if (!preview.visible) return
+  // 若放大预览弹窗/图片查看器正打开，优先由其响应 Escape，避免顺带关闭下层气泡
+  if (filePreviewRef.value?.isOpen?.()) return
   if (event.key === 'Escape') {
     closePreview()
   }
