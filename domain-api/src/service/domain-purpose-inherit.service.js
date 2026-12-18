@@ -22,6 +22,8 @@ const TERMINAL_REPLACEMENT_STATUSES = ['success', 'failed', 'partial']
  *   历史轮次的 failed/partial 记录不再永久封杀后续轮次的继承（此前按 dangerous_domain
  *   全量查，一条陈年 partial 会让该域名今后每次替换都被判失败）；
  * - 某侧**本轮没有记录** = 该系统本轮未使用/未开始 → 等待（脚本兜底轮询会再裁决）；
+ *   但脚本已声明该侧本轮"未发起替换"(unstartedSides，如 Lander 列表查询失败、使用情况无法核实)
+ *   → 本轮不会再有它的记录，直接按失败结论返回，不让脚本干等到超时才通知；
  * - 某侧有记录但还没到终态（排队/同步/替换中等进行中状态）→ **等**，本次不改 purpose；
  * - 某侧**最新一条**记录 status=success → 通过（同侧重试成功可覆盖旧失败）；
  * - 某侧**最新一条**记录 failed/partial → 放弃**本次**继承（purpose 保持原状，
@@ -43,6 +45,8 @@ class DomainPurposeInheritService {
    * @param {string} [opts.replacementDomain] 本轮替换域名（不传则以最新一条记录的界定本轮）
    * @param {string[]} [opts.unusedSides] 已实时核实"未使用该域名"的一侧名单（'clickflare'/'eftracker'），
    *   该侧直接通过、忽略其全部记录（历史 failed/partial 与本轮无关）
+   * @param {string[]} [opts.unstartedSides] 本轮"未发起替换"的一侧名单（'clickflare'/'eftracker'）：
+   *   该侧本轮没有记录时不等待、直接按失败结论返回（有记录则照常按记录裁决）
    * @returns {Promise<{success:boolean, message:string}>}
    */
   async resolveAfterSideFinished(dangerousDomain, opts = {}) {
@@ -64,6 +68,7 @@ class DomainPurposeInheritService {
       }
 
       const unusedSides = Array.isArray(opts.unusedSides) ? opts.unusedSides : []
+      const unstartedSides = Array.isArray(opts.unstartedSides) ? opts.unstartedSides : []
 
       // 只收集"本轮"（replacement_domain 相同）的记录，按侧分组
       const bySide = { clickflare: [], eftracker: [] }
@@ -84,6 +89,12 @@ class DomainPurposeInheritService {
 
         // 该侧本轮没有任何记录：可能对侧先完成时它还没跑 → 等待（脚本兜底轮询会再裁决）
         if (sideRecords.length === 0) {
+          // 但检测脚本已明确该侧本轮没有发起替换（查询失败等）：不会再有记录出现，等下去没有意义，
+          // 直接给失败结论，让脚本能立即发"替换未完全成功"而不是干等到超时
+          if (unstartedSides.includes(side)) {
+            console.log(`[purpose继承] ⛔ ${dangerousDomain} 的 ${side} 侧本轮未发起替换(检测脚本已确认)，无记录，放弃本次 purpose 继承（不影响下一轮重试）`)
+            return { success: false, message: `${side} 侧本轮未发起替换，保持备用域名 purpose 原状` }
+          }
           console.log(`[purpose继承] ⏳ ${dangerousDomain} 的 ${side} 侧本轮(${replacementDomain})暂无替换记录，等待`)
           return { success: false, message: `${side} 侧替换仍在进行中，等待中` }
         }

@@ -44,10 +44,11 @@ class DomainPurposeInheritController {
    * 只裁决"本轮"（replacement_domain 对应）的记录，历史轮次的 failed/partial 不影响本轮。
    * 供 url_detection_database 在两侧替换流程发完后兜底调用（Clickflare 侧是异步队列，
    * 若 ef 侧先完成时裁决发现对侧还在跑，就没人再触发了——脚本兜底这一次解决该空窗）。
-   * body: { dangerous_domain, replacement_domain?, unused_sides?: ['clickflare'|'eftracker'] }
+   * body: { dangerous_domain, replacement_domain?, unused_sides?: ['clickflare'|'eftracker'],
+   *         unstarted_sides?: ['clickflare'|'eftracker'] }   // unstarted_sides = 本轮未发起替换的侧，该侧无记录时不等待
    */
   async resolve(ctx) {
-    const { dangerous_domain, replacement_domain, unused_sides } = ctx.request.body
+    const { dangerous_domain, replacement_domain, unused_sides, unstarted_sides } = ctx.request.body
 
     if (!dangerous_domain) {
       ctx.body = { code: 400, message: 'dangerous_domain 不能为空', data: null }
@@ -56,7 +57,8 @@ class DomainPurposeInheritController {
 
     const result = await domainPurposeInheritService.resolveAfterSideFinished(dangerous_domain, {
       replacementDomain: replacement_domain || undefined,
-      unusedSides: unused_sides
+      unusedSides: unused_sides,
+      unstartedSides: unstarted_sides
     })
     ctx.body = { code: 0, message: result.message, data: result }
   }

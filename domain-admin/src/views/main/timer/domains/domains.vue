@@ -852,6 +852,7 @@ const LOG_EVENT_MAP = {
   cf_result: 'Clickflare结果',
   ef_result: 'ef-tracker结果',
   both_unused: '两侧未使用',
+  await_verdict: '等待裁决',
   verdict: '裁决结果',
   notice: '发送通知',
   verify_start: '复核开始',
@@ -901,14 +902,14 @@ function parseLogDetail(detail) {
 }
 
 // 该步骤是否成功完成: 成功的打 ✓。
-// - 开始类(开始替换/复核开始): 无完成语义, 不打勾
+// - 开始/等待类(开始替换/复核开始/等待裁决): 无完成语义, 不打勾
 // - 核验调用: 拿到结果即完成(结论是"可访问"还是"不可访问"不影响本步骤完成)
 // - 通知/告警/日报/移出监控/两侧未使用: 记录即完成(描述里的"未成功"指内容不指本步骤)
 // - 其余(选定备用/数据同步/两侧结果/裁决): 描述含失败类字眼则不打勾
 // 旧数据(JSON 英文字段)同样兼容: failed/timeout 也算失败字眼。
 function logEventDone(row) {
   const e = row.event
-  if (e === 'replace_start' || e === 'verify_start') return false
+  if (e === 'replace_start' || e === 'verify_start' || e === 'await_verdict') return false
   const text = String(row.detail || '')
   if (e === 'verify_call') return !/(调用失败|返回异常)/.test(text)
   if (['notice', 'alert_sent', 'daily_report', 'auto_demoted', 'manual_demoted', 'both_unused'].includes(e)) return true

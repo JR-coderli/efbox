@@ -51,43 +51,75 @@ async function reportLastCheck() {
 
 
 // 两侧替换终态裁决（兜底）：Clickflare 侧是异步队列，ef 侧先完成触发的裁决会因对侧"还在跑"
-// 而等待且无人再触发。这里轮询裁决接口直到有终态结论（继承成功 / 放弃 / 超时）。
+// 而等待且无人再触发。这里轮询裁决接口直到有终态结论（继承成功 / 放弃）。
+// ⚠️ 只要接口回"等待"(还有任务在跑)就一直等，直到真正出终态，不能按时限提前下结论：
+//    Clickflare 侧接口只能替换单个域名，批量替换靠逐个调用，经常触发 429，任务内部会退避重试
+//    (单个 Lander 每轮最多 5 次、每次最长 60s，共两轮)，整个任务可能持续十几分钟。
+//    此前固定 5 分钟就返回 'timeout'，调用方随即发【替换未完全成功】——而任务其实还在重试、
+//    最后往往是成功的，通知与事实相反。现在 'timeout' 只在任务卡死(超过 MAX_VERDICT_WAIT_MS
+//    仍未结束)时返回，且调用方不当失败结论、只发"仍在执行"提醒。
 // 幂等：两侧都已成功时立即继承；任一侧失败立即放弃。失败只打日志。
 // 只裁决本轮(replacementDomain)记录；unusedSides 传"本轮已实时核实未使用"的一侧，
 // 该侧直接通过——历史轮次的 failed/partial 记录不再永久封杀该域名的 purpose 继承。
-// 返回: 'success'=两侧替换全部成功(含幂等"已是目标值") / 其他=未成功或超时
+// unstartedSides 传"本轮没有发起替换"(使用情况无法核实等)的一侧：该侧本轮不会再出现替换记录，
+// 后端裁决遇到它没记录时不再等待、直接给失败结论(见 domain-api resolveAfterSideFinished)。
+// poll=false：本轮没有在跑的任务(Clickflare 侧未发起)，只问一次拿结论——接口若仍回"等待"
+// (旧版后端不认识 unstartedSides 时会发生)，等下去也不会有变化，按终态处理。
+// 返回 { verdict, message, waitedMs }：
+//   'success'  = 两侧替换全部成功(含幂等"已是目标值")
+//   'terminal' = 有侧最终失败/部分成功(重试已结束)
+//   'timeout'  = 等待超过上限任务仍未结束——不是失败结论
+//   'error'    = 裁决接口连续不可用(domain-api 与替换任务是同一进程，它挂了任务也不可能还在跑)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-async function resolvePurposeInherit(dangerousDomain, { intervalMs = 10000, timeoutMs = 5 * 60 * 1000, replacementDomain = null, unusedSides = [] } = {}) {
+// 等待两侧终态的上限。零星 429 的任务几分钟内结束；持续限流时按每个 Lander 两轮 × 5 次重试 ×
+// 最长 60s ≈ 10 分钟估算，十来个 Lander 就是 1 小时量级。超过该上限视为任务卡死(如 domain-api
+// 中途崩溃)，不再干等；此时不发失败结论，只提醒"仍在执行"。
+const MAX_VERDICT_WAIT_MS = 60 * 60 * 1000
+// 裁决接口连续失败多少次才认定接口不可用。单次失败多为网络抖动，继续轮询；
+// 连续 3 次(约 30s)都不响应说明 domain-api 已经挂了，任务不可能还在跑。
+const MAX_RESOLVE_ERROR_STREAK = 3
+async function resolvePurposeInherit(dangerousDomain, { intervalMs = 10000, timeoutMs = MAX_VERDICT_WAIT_MS, replacementDomain = null, unusedSides = [], unstartedSides = [], poll = true } = {}) {
   const baseUrl = process.env.API_BASE_URL || 'http://localhost:8001'
   const startAt = Date.now()
   let lastMessage = ''
+  let errorStreak = 0
   while (Date.now() - startAt < timeoutMs) {
     try {
       const res = await axios.post(`${baseUrl}/domain-purpose-inherit/resolve`, {
         dangerous_domain: dangerousDomain,
         replacement_domain: replacementDomain || undefined,
-        unused_sides: unusedSides
+        unused_sides: unusedSides,
+        unstarted_sides: unstartedSides
       }, { timeout: 15000 })
       const data = res?.data?.data || {}
       lastMessage = res?.data?.message || ''
+      errorStreak = 0
       // success=true: 继承完成（含幂等"已是目标值"）
       if (res?.data?.code === 0 && data?.success === true) {
         console.log(`[替换流程] purpose 继承完成: ${dangerousDomain} — ${lastMessage}`)
-        return 'success'
+        return { verdict: 'success', message: lastMessage, waitedMs: Date.now() - startAt }
       }
-      // message 含"等待"→ 两侧还没都到终态，继续轮询；其他（失败/放弃/无记录）为终态结论，停
+      // message 含"等待"→ 侧还没都到终态；其他（失败/放弃/无记录）为终态结论，停
       if (!String(lastMessage).includes('等待')) {
         console.log(`[替换流程] purpose 继承未执行(终态): ${dangerousDomain} — ${lastMessage}`)
-        return 'terminal'
+        return { verdict: 'terminal', message: lastMessage, waitedMs: Date.now() - startAt }
+      }
+      // 还在等，但本轮没有在跑的任务：再等也不会有变化，按终态处理(见上方 poll 说明)
+      if (!poll) {
+        console.log(`[替换流程] 本轮没有在跑的替换任务, 裁决仍在等待(${lastMessage}), 按终态处理: ${dangerousDomain}`)
+        return { verdict: 'terminal', message: lastMessage, waitedMs: Date.now() - startAt }
       }
     } catch (err) {
-      console.log(`❌ 裁决 purpose 继承失败: ${err.message}`)
-      return 'error'
+      errorStreak++
+      console.log(`❌ 裁决 purpose 继承请求失败(连续 ${errorStreak} 次): ${err.message}`)
+      if (errorStreak >= MAX_RESOLVE_ERROR_STREAK) {
+        return { verdict: 'error', message: lastMessage || err.message, waitedMs: Date.now() - startAt }
+      }
     }
     await sleep(intervalMs)
   }
-  console.log(`[替换流程] purpose 继承裁决超时(${Math.round(timeoutMs / 60000)}分钟): ${dangerousDomain} — ${lastMessage}`)
-  return 'timeout'
+  console.log(`[替换流程] 等待两侧终态超过 ${Math.round(timeoutMs / 60000)} 分钟, 任务仍未结束: ${dangerousDomain} — ${lastMessage}`)
+  return { verdict: 'timeout', message: lastMessage, waitedMs: Date.now() - startAt }
 }
 
 
@@ -124,8 +156,8 @@ async function updateDomainStatus(id, isAccessible, isSafe, url, round) {
       // 已替换成功的域名：不再重复走完整替换流程，改为复核替换是否真正生效——
       // 生效(两侧已不使用)则静默；未生效(或被人为换回)则用同一备用域名重新替换并通知。
       // 替换失败过的域名不在 notifiedReplaced 中，下一轮仍会照常走完整流程重试。
-      // ⚠️ 不 await：替换/复核流程含数据同步与裁决轮询(最长约 5-6 分钟)，若在这里等待会阻塞本轮收尾，
-      // 导致预警(电话/飞书/邮件)等到替换结束才发。两个流程内部都自捕获错误，不会产生未处理 rejection。
+      // ⚠️ 不 await：替换/复核流程含数据同步与裁决等待(Clickflare 侧任务遇 429 重试时可持续十几分钟到 1 小时)，
+      // 若在这里等待会阻塞本轮收尾，导致预警(电话/飞书/邮件)等到替换结束才发。两个流程内部都自捕获错误，不会产生未处理 rejection。
       if (domain && notifiedReplaced.has(domain)) {
         enqueueReplacementFlow(domain, () => verifyReplacementOutcome(domain, notifiedReplaced.get(domain).replacementDomain, round))
       } else if (domain) {
@@ -138,10 +170,14 @@ async function updateDomainStatus(id, isAccessible, isSafe, url, round) {
 }
 
 /**
- * 自动替换后台流程（从 updateDomainStatus 拆出，后台执行不阻塞调用方）：
- * 选备用 → 两侧替换 → 轮询裁决 purpose 继承 → 两侧成功后发飞书"替换完成"通知并把域名加入静默集合。
+ * 自动替换后台流程（从 updateDomainStatus 拆出，后台执行不阻塞调用方），分两阶段：
+ *   阶段一(占串行队列)：选备用 → 同步 → 两侧发起替换 → 返回阶段二；
+ *   阶段二(不占队列，见 enqueueReplacementFlow)：等两侧终态(Clickflare 侧任务含 429 重试，可能很久)
+ *   → 裁决 purpose 继承 → 按**最终结果**发飞书通知(全部成功→"替换完成"并把域名加入静默集合；
+ *   否则→"替换未完全成功"；任务卡死→只提醒"仍在执行"，不下结论)。
+ * ⚠️ 通知必须等重试真正结束再发：Clickflare 侧只能逐个替换、经常 429，任务内部会退避重试；
+ *    重试还没结束就发"未完全成功"是错的。
  * 整个函数体 try/catch，任何失败只打日志不上抛。
- * 时长上限约 6 分钟（< 15 分钟检测间隔），跨轮不会堆积重叠。
  */
 // 侧结果转用户可读文案(替换过程日志 detail 用, 面向人而不是面向程序)
 function sideResultText(sideName, r) {
@@ -175,7 +211,10 @@ async function runAutoReplacement(domain, isAccessible, isSafe, round) {
     const cfResult = await replaceDangerousDomain(domain, replacementDomain, { dataSynced })      // Clickflare 侧
     const efResult = await replaceEfTrackerDomain(domain, replacementDomain)      // ef-tracker 侧
     flowReachedSides = true
-    logReplacementEvent(domain, 'cf_result', sideResultText('Clickflare', cfResult), round)
+    // 'replaced' 在 Clickflare 侧只代表任务已发起(异步队列, 结果见后续 await_verdict/verdict 事件)
+    logReplacementEvent(domain, 'cf_result', cfResult.status === 'replaced'
+      ? `Clickflare 已发起替换任务（影响 ${cfResult.affectedCount} 条 Lander，结果待任务结束后裁决）`
+      : sideResultText('Clickflare', cfResult), round)
     logReplacementEvent(domain, 'ef_result', sideResultText('ef-tracker', efResult), round)
 
     // 两侧都确认未使用该域名：没有任何 Lander 需要换。此时必须直接结束——
@@ -200,31 +239,71 @@ async function runAutoReplacement(domain, isAccessible, isSafe, round) {
       ...(cfResult.status === 'unused' ? ['clickflare'] : []),
       ...(efResult.status === 'unused' ? ['eftracker'] : [])
     ]
-    console.log(`[替换流程] ${domain} -> ${replacementDomain} 两侧替换请求已发出，开始兜底裁决 purpose 继承(轮询至两侧终态)`)
-    // 兜底：轮询直到两侧都到终态，决定是否把备用域名 purpose 改为危险域名的(s1-备用 -> s1-LP)。
-    // 任一侧失败则保持原状；两侧成功才继承。不阻塞太久(默认5分钟超时)，超时留给下次检测再裁决。
-    const verdict = await resolvePurposeInherit(domain, { replacementDomain, unusedSides })
-    // 两侧替换全部成功 → 飞书普通消息通知用户(不打电话不发邮件)，并停止该域名后续预警。
-    // 记录 replacementDomain 供后续轮次的"替换复核"使用(未生效时用同一备用重试)
-    if (verdict === 'success') {
-      notifiedReplaced.set(domain, { replacementDomain })
-      logReplacementEvent(domain, 'verdict', '替换全部成功，备用域名的标签已转为正式用途', round)
-      sendReplacementSuccessNotice(domain, replacementDomain, { cfResult, efResult })
-      logReplacementEvent(domain, 'notice', '已发送飞书通知：域名替换完成', round)
-    } else {
-      // 替换未完全成功(一侧失败 / 部分成功 / 超时) → 同样通知, 说明两侧各自结果和后续动作
-      console.log(`[替换流程] ${domain} 替换未完全成功(verdict=${verdict}), 已发通知, 下一轮将自动重试`)
-      logReplacementEvent(domain, 'verdict', verdict === 'timeout'
-        ? '等待两侧替换结果超时（任务可能仍在后台执行，下一轮会继续确认）'
-        : '替换未完全成功，下一轮将用同一备用域名自动重试', round)
-      sendFeishuText(
-        `【替换未完全成功】${new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}\n` +
-        `- ${domain} -> ${replacementDomain}\n` +
-        `${buildSideResultText('Clickflare 侧', cfResult)}\n` +
-        `${buildSideResultText('ef-tracker 侧', efResult)}\n` +
-        `- 15 分钟后下一轮会自动用同一备用域名补替未成功的部分(已成功的不会重复替换)；连续 3 轮仍未成功将停止重试，请到替换记录页人工核查`
-      )
-      logReplacementEvent(domain, 'notice', '已发送飞书通知：替换未完全成功', round)
+    // 本轮没有发起替换的一侧(Clickflare 侧 Lander 列表查询失败 / ef 侧接口失败)：该侧不会再出现替换记录，
+    // 告知后端裁决时不必等它(见 resolvePurposeInherit 的 unstartedSides 说明)
+    const unstartedSides = [
+      ...(cfResult.status === 'failed' ? ['clickflare'] : []),
+      ...(efResult.status === 'failed' ? ['eftracker'] : [])
+    ]
+    // Clickflare 侧是异步队列：'replaced' 只代表任务已发起，真正的逐个替换(含 429 退避重试)在后台进行，
+    // 必须等任务到终态再裁决、再通知。ef 侧是同步接口，返回即终态。
+    const cfInFlight = cfResult.status === 'replaced'
+    logReplacementEvent(domain, 'await_verdict', cfInFlight
+      ? '两侧替换请求已发出，等待 Clickflare 侧任务（含 429 限流重试）结束后再裁决并通知'
+      : '本轮没有在跑的替换任务，直接裁决', round)
+
+    // ===== 阶段二(不占串行队列)：等终态 → 裁决 → 按最终结果通知 =====
+    return async () => {
+      pendingVerdict.add(domain)
+      try {
+        console.log(`[替换流程] ${domain} -> ${replacementDomain} 开始兜底裁决 purpose 继承${cfInFlight ? '(轮询至两侧终态)' : '(无在跑任务, 问一次)'}`)
+        // 兜底：等两侧都到终态，决定是否把备用域名 purpose 改为危险域名的(s1-备用 -> s1-LP)。
+        // 任一侧失败则保持原状；两侧成功才继承。
+        const { verdict, message, waitedMs } = await resolvePurposeInherit(domain, { replacementDomain, unusedSides, unstartedSides, poll: cfInFlight })
+        const time = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
+        const waitedMin = Math.round(waitedMs / 60000)
+        // 两侧替换全部成功 → 飞书普通消息通知用户(不打电话不发邮件)，并停止该域名后续预警。
+        // 记录 replacementDomain 供后续轮次的"替换复核"使用(未生效时用同一备用重试)
+        if (verdict === 'success') {
+          notifiedReplaced.set(domain, { replacementDomain })
+          logReplacementEvent(domain, 'verdict', '替换全部成功，备用域名的标签已转为正式用途', round)
+          sendReplacementSuccessNotice(domain, replacementDomain, { cfResult, efResult })
+          logReplacementEvent(domain, 'notice', '已发送飞书通知：域名替换完成', round)
+          return
+        }
+        if (verdict === 'timeout') {
+          // 等了 MAX_VERDICT_WAIT_MS 任务仍未结束(卡死)：不是失败结论，不发"未完全成功"，只提醒仍在执行
+          console.log(`[替换流程] ${domain} 替换任务等待 ${waitedMin} 分钟仍未结束(verdict=timeout), 已发提醒`)
+          logReplacementEvent(domain, 'verdict', `等待 Clickflare 侧任务结束超时（${waitedMin} 分钟仍未结束，任务可能卡死），本轮不下结论`, round)
+          sendFeishuText(
+            `【替换仍在执行】${time}\n` +
+            `- ${domain} -> ${replacementDomain}\n` +
+            `${buildUnfinishedCfText(cfResult, { verdict, message, waitedMs })}\n` +
+            `${buildSideResultText('ef-tracker 侧', efResult)}\n` +
+            `- 尚未得到最终结果, 本轮不下结论; 请到替换记录页查看任务进度, 长时间无进展请检查 domain-api 服务`
+          )
+          logReplacementEvent(domain, 'notice', '已发送飞书通知：替换仍在执行（任务长时间未结束）', round)
+          return
+        }
+        // 替换未完全成功(一侧最终失败 / 部分成功 / 裁决接口不可用)——两侧重试都已结束才走到这里,
+        // 通知说明两侧各自结果和后续动作
+        console.log(`[替换流程] ${domain} 替换未完全成功(verdict=${verdict}), 已发通知, 下一轮将自动重试`)
+        logReplacementEvent(domain, 'verdict', verdict === 'error'
+          ? `裁决接口异常（连续 ${MAX_RESOLVE_ERROR_STREAK} 次不可用），两侧最终结果未确认`
+          : '替换未完全成功（两侧重试已结束），下一轮将用同一备用域名自动重试', round)
+        // 裁决 message 点名了失败原因时附上(等待类 message 不附, 那是没结论不是失败)
+        const explain = verdict === 'terminal' && !String(message).includes('等待') ? `\n- 裁决说明：${message}` : ''
+        sendFeishuText(
+          `【替换未完全成功】${time}\n` +
+          `- ${domain} -> ${replacementDomain}\n` +
+          `${buildUnfinishedCfText(cfResult, { verdict, message, waitedMs })}\n` +
+          `${buildSideResultText('ef-tracker 侧', efResult)}` + explain + '\n' +
+          `- 15 分钟后下一轮会自动用同一备用域名补替未成功的部分(已成功的不会重复替换)；连续 3 轮仍未成功将停止重试，请到替换记录页人工核查`
+        )
+        logReplacementEvent(domain, 'notice', '已发送飞书通知：替换未完全成功', round)
+      } finally {
+        pendingVerdict.delete(domain)
+      }
     }
 
   } catch (err) {
@@ -387,9 +466,10 @@ async function replaceEfTrackerDomain(domain, replacementDomain) {
 //   重新检查两侧是否还在使用危险域名——
 //   - 两侧都已不使用 → 替换生效(或重试已生效), 保持静默, 不发任何消息;
 //   - 任一侧仍在使用(替换未真正生效 / 被人为换回) → 用同一备用域名再次替换(replaceXxx 内部
-//     自带"在用才替换, 未使用不动作"的预检), 并发飞书通知说明本次结果;
+//     自带"在用才替换, 未使用不动作"的预检), 等 Clickflare 侧任务(含 429 重试)结束后发飞书通知说明最终结果;
 //   - 查询/替换失败(failed) → 也通知(状态显示"替换未确认"), 交给下一轮复核或人工。
 // 复核给了"人为把 lander 换回危险域名"在 30 分钟内自动纠正的机会。
+// 与 runAutoReplacement 同样分两阶段：Clickflare 侧任务在跑时，等终态+通知作为第二阶段不占串行队列。
 async function verifyReplacementOutcome(dangerousDomain, replacementDomain, round) {
   try {
     console.log(`[替换复核] ${dangerousDomain} 仍异常, 复核替换是否生效(备用: ${replacementDomain})`)
@@ -405,20 +485,43 @@ async function verifyReplacementOutcome(dangerousDomain, replacementDomain, roun
       return
     }
     logReplacementEvent(dangerousDomain, 'verify_result', `复核发现仍有系统在使用该域名，已用同一备用重新替换（${sideResultText('Clickflare', cfResult)}；${sideResultText('ef-tracker', efResult)}）`, round)
-    logReplacementEvent(dangerousDomain, 'notice', '已发送飞书通知：替换复核·已重新处理', round)
 
-    // 有任一侧仍在使用(已重新替换)或状态不明 → 发通知让人知道
-    const time = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
-    console.log(`[替换复核] ${dangerousDomain} 替换未完全生效或状态异常, 已处理: cf=${cfResult.status} ef=${efResult.status}`)
-    sendFeishuText(
-      `【替换复核·已重新处理】${time}\n` +
-      `上一轮替换未完全生效(或域名被换回), 已用同一备用域名重新替换:\n` +
-      `- ${dangerousDomain} -> ${replacementDomain}\n` +
-      `${buildSideResultText('Clickflare 侧', cfResult)}\n` +
-      `${buildSideResultText('ef-tracker 侧', efResult)}`
-    )
-    // 复核产生了替换动作: 同步一次, 保持镜像干净
-    await syncLandersBeforeReplace('复核替换后')
+    // 与 runAutoReplacement 同口径：本轮实时核实"未使用"的侧直接通过；没发起替换的侧不必等它
+    const unusedSides = [
+      ...(cfResult.status === 'unused' ? ['clickflare'] : []),
+      ...(efResult.status === 'unused' ? ['eftracker'] : [])
+    ]
+    const unstartedSides = [
+      ...(cfResult.status === 'failed' ? ['clickflare'] : []),
+      ...(efResult.status === 'failed' ? ['eftracker'] : [])
+    ]
+    // Clickflare 侧任务已发起(在跑, 含 429 重试)时必须等它到终态再通知；否则结果已定
+    const cfInFlight = cfResult.status === 'replaced'
+    logReplacementEvent(dangerousDomain, 'await_verdict', cfInFlight
+      ? '复核重新替换的 Clickflare 侧任务在跑（含 429 限流重试），等结束后再通知'
+      : '复核没有在跑的任务，结果已定', round)
+
+    // 等终态 → 按最终结果通知(有任一侧仍在使用/状态不明 → 让人知道) → 同步镜像(复核产生了替换动作, 保持镜像干净)
+    const finish = async () => {
+      const { verdict, message, waitedMs } = await resolvePurposeInherit(dangerousDomain, { replacementDomain, unusedSides, unstartedSides, poll: cfInFlight })
+      const time = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
+      console.log(`[替换复核] ${dangerousDomain} 替换未完全生效或状态异常, 已处理: cf=${cfResult.status} ef=${efResult.status} verdict=${verdict}`)
+      logReplacementEvent(dangerousDomain, 'notice', '已发送飞书通知：替换复核·已重新处理', round)
+      const explain = verdict === 'terminal' && !String(message).includes('等待') ? `\n- 裁决说明：${message}` : ''
+      sendFeishuText(
+        `【替换复核·已重新处理】${time}\n` +
+        `上一轮替换未完全生效(或域名被换回), 已用同一备用域名重新替换:\n` +
+        `- ${dangerousDomain} -> ${replacementDomain}\n` +
+        `${buildUnfinishedCfText(cfResult, { verdict, message, waitedMs })}\n` +
+        `${buildSideResultText('ef-tracker 侧', efResult)}` + explain
+      )
+      await syncLandersBeforeReplace('复核替换后')
+    }
+    if (!cfInFlight) {
+      await finish()  // 没有在跑的任务, 结果已定: 当场通知(很快), 不必走第二阶段
+      return
+    }
+    return finish  // 第二阶段: 不占串行队列
   } catch (err) {
     console.log(`❌ [替换复核] ${dangerousDomain} 复核失败: ${err.message}`)
   }
@@ -538,16 +641,26 @@ const notifiedReplaced = new Map()
 // 域名恢复正常时由 index.js 清除; 重启清空(降级前的窗口内信息足够)。
 const notifiedUnused = new Set()
 
+// 已发出两侧替换请求、仍在等待最终裁决(Clickflare 侧任务在跑)的域名集合(内存态)。
+// 供自动降级通知(index.js)区分措辞: 替换还在后台执行(含 429 重试)的域名被移出监控时,
+// 不应说"未替换成功"造成误导。阶段二结束(无论结果)即移除; 重启清空。
+const pendingVerdict = new Set()
+
 // ===== 替换/复核流程串行队列 =====
 // 同一轮多个域名同时异常时, 流程逐个执行而不是并发:
 // 并发的备用池查询会把同一个备用域名分配给多个域名(2026-09-29 测试日志中
 // tapsweetwish 与 quicksala2 同时拿到 baidu.com 即此情况)。串行后, 前一个流程
 // 成功时备用已转正移出池子, 后一个自然选到下一个备用。
-// 同时按域名去重: 上一轮该域名的流程还没跑完时, 本轮不再重复入队(下一轮检测会再处理)。
-// 正常一个流程约 3-5 分钟(含裁决轮询), 两三个域名排队仍在 15 分钟轮次内; 告警不受影响
-// (告警由检测循环直接发, 不经过这个队列)。
+// 同时按域名去重: 该域名的流程还没跑完时(含等待裁决阶段), 本轮不再重复入队(下一轮检测会再处理)。
+// ⚠️ 队列只串行"选备用 + 发起两侧替换"这一段(通常 1-3 分钟)。发起后的"等终态 → 裁决 → 通知"
+// 作为第二阶段在队列外跑: Clickflare 侧任务遇 429 退避重试可能持续十几分钟到 1 小时, 占着队列
+// 会让其他异常域名的替换干等(等不到就一直是异常, 连续 3 轮还会被降级移出监控)。
+// 第二阶段期间域名仍算 in-flight(去重); 该备用域名在后端选备用时对其他危险域名不可选
+// (getReplacementDomain 排除"进行中记录"的 replacement_domain), 不会两个域名撞同一个备用。
+// 告警不受队列影响(告警由检测循环直接发, 不经过这个队列)。
 const inFlightReplacements = new Set()
 let replacementQueue = Promise.resolve()
+// task 返回 undefined = 流程在队列内全部完成; 返回 async 函数 = 第二阶段, 在队列外执行
 function enqueueReplacementFlow(domain, task) {
   if (inFlightReplacements.has(domain)) {
     console.log(`[替换流程] ${domain} 上一次流程仍在执行, 本轮跳过, 下一轮检测会再处理`)
@@ -555,13 +668,19 @@ function enqueueReplacementFlow(domain, task) {
   }
   inFlightReplacements.add(domain)
   replacementQueue = replacementQueue.then(async () => {
+    let followUp = null
     try {
-      await task()
+      followUp = await task()
     } catch (err) {
       console.log(`❌ 替换队列任务异常(${domain}): ${err.message}`)
-    } finally {
-      inFlightReplacements.delete(domain)
     }
+    if (typeof followUp === 'function') {
+      followUp()
+        .catch(err => console.log(`❌ 替换裁决/通知阶段异常(${domain}): ${err.message}`))
+        .finally(() => inFlightReplacements.delete(domain))
+      return
+    }
+    inFlightReplacements.delete(domain)
   })
 }
 
@@ -593,6 +712,26 @@ function buildSideResultText(sideName, result) {
     return `- ${sideName}：未使用该域名，无需替换`
   }
   return `- ${sideName}：替换未确认（${result?.status || '无结果'}，请到替换记录页核查）`
+}
+
+// 非"全部成功"通知(替换未完全成功 / 仍在执行 / 复核)里 Clickflare 侧的文案。
+// replaceDangerousDomain 的 'replaced' 只表示任务已发起(异步队列)，不代表替换成功；
+// 任务最终换成什么样以裁决为准(verdict/message/waitedMs 来自 resolvePurposeInherit)。
+function buildUnfinishedCfText(cfResult, { verdict, message, waitedMs }) {
+  if (cfResult?.status !== 'replaced') {
+    return buildSideResultText('Clickflare 侧', cfResult)
+  }
+  if (verdict === 'timeout') {
+    return `- Clickflare 侧：替换任务仍在后台执行（含 429 限流重试），已等待 ${Math.round((waitedMs || 0) / 60000)} 分钟未结束`
+  }
+  if (verdict === 'error') {
+    return `- Clickflare 侧：替换任务已发起（影响 ${cfResult.affectedCount} 条 Lander），但裁决接口异常，最终结果未确认`
+  }
+  // 裁决 message 点名 clickflare 侧 = 任务已结束但有 Lander 替换失败(部分/全部)；否则任务本身成功，是另一侧没成
+  if (String(message).includes('clickflare')) {
+    return `- Clickflare 侧：任务已结束但未全部成功（部分或全部 Lander 替换失败，详见替换记录页）`
+  }
+  return `- Clickflare 侧：已替换完毕（影响 ${cfResult.affectedCount} 条 Lander）`
 }
 
 async function sendReplacementSuccessNotice(dangerousDomain, replacementDomain, { cfResult, efResult } = {}) {
@@ -633,5 +772,6 @@ module.exports = {
   reportLastCheck,
   resolvePurposeInherit,
   notifiedReplaced,
-  notifiedUnused
+  notifiedUnused,
+  pendingVerdict
 }

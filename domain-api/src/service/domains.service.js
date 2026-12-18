@@ -723,13 +723,31 @@ class DomainsService {
         //   is_accessible = 1 —— HTTP 探测可达（服务器没宕机、域名没被墙）
         //   is_important = 1  —— 已纳入监控范围（检测脚本会持续更新它的状态，
         //                       避免选入"从未被检测"的候选导致状态字段过期失真）
+        //   且不是"其他危险域名正在替换中"的备用 —— cf_lander_url_replacements 里仍有
+        //                       进行中(非终态)记录的 replacement_domain。备用要等两侧替换全部成功、
+        //                       purpose 继承后才从"备用"转正，进行中时它的 purpose/状态看着仍是合格备用；
+        //                       检测脚本的替换流程是"发起替换"与"等待裁决(含 429 重试)"两阶段、
+        //                       等待期间其他异常域名的替换可并行发起，不排除就会两个域名分到同一个备用。
+        //                       同一危险域名自己的进行中记录不算占用(它下一轮重试要沿用同一备用)。
         // 任一条件不满足的候选都会被 SQL 直接排除，
-        // 因此 LIMIT 1 返回的就是第一个"既安全又能打开且在监控中"的备用域名；
+        // 因此 LIMIT 1 返回的就是第一个"既安全又能打开且在监控中、也没被占用"的备用域名；
         // 若该 s 编号下所有备用候选都挂了，replacementRecords 为空，继续尝试下一个 s 编号，
         // 全部 s 编号都找不到可用备用时，外层会返回 success:false，跳过整个替换。
+        // 终态 = success/partial/failed(与 domain-purpose-inherit.service.js 的 TERMINAL_REPLACEMENT_STATUSES 一致)；
+        // 排序规则统一见 dailyReportList 注1，replacement_domain 是子域 hostname 的匹配口径见注2。
         const [replacementRecords] = await connection.execute(
-          `SELECT landing_page_url, purpose FROM domains WHERE purpose LIKE ? AND is_safe = 1 AND is_accessible = 1 AND is_important = 1 ORDER BY id ASC LIMIT 1`,
-          [`%${backupPurpose}%`]
+          `SELECT d.landing_page_url, d.purpose FROM domains d
+           WHERE d.purpose LIKE ? AND d.is_safe = 1 AND d.is_accessible = 1 AND d.is_important = 1
+             AND NOT EXISTS (
+               SELECT 1 FROM cf_lander_url_replacements r
+               WHERE r.status NOT IN ('success', 'partial', 'failed')
+                 AND r.dangerous_domain <> ?
+                 AND (r.replacement_domain COLLATE utf8mb4_general_ci = d.existing_domain
+                      OR r.replacement_domain COLLATE utf8mb4_general_ci =
+                         SUBSTRING_INDEX(SUBSTRING_INDEX(d.landing_page_url, '//', -1), '/', 1))
+             )
+           ORDER BY d.id ASC LIMIT 1`,
+          [`%${backupPurpose}%`, dangerousDomain]
         )
 
         if (replacementRecords.length > 0) {

@@ -1,7 +1,8 @@
 require('./utils/loadEnv')();
-const { getUrlsFromApi, updateDomainStatus, setDomainNotImportant, triggerUrgentPhoneCall, sendFeishuText, getDailyReportList, reportLastCheck, notifiedReplaced, notifiedUnused } = require('./utils/api')
+const { getUrlsFromApi, updateDomainStatus, setDomainNotImportant, triggerUrgentPhoneCall, sendFeishuText, getDailyReportList, reportLastCheck, notifiedReplaced, notifiedUnused, pendingVerdict } = require('./utils/api')
 // 注: sendFeishuText 同时用于异常告警的"后续轮次降级提醒"、域名标签提醒、替换成功通知
 // notifiedReplaced: 已替换成功并通知过飞书的域名集合(见 api.js), 其中的域名不再发任何预警
+// pendingVerdict: 已发起替换、仍在等 Clickflare 侧任务(含 429 重试)结束的域名集合(见 api.js), 只影响降级通知措辞
 const writeLog = require('./utils/writeLog')
 const logReplacementEvent = require('./utils/replacementLog')
 const sendMail = require('./utils/sendEmail')
@@ -86,13 +87,15 @@ async function checkUrls(urlObjs, isComplete = false) {
             abnormalStreak.delete(id)  // 降级成功后会移出监控列表, 清空计数
             writeLog(`域名连续 ${streak} 轮异常, 已降级为非重要域名: ${url}`)
             // 移出监控(自动降级): 记录过程日志 + 飞书提醒, 与"手动移出监控"同口径。
-            // 区分该域名是否替换成功过: 替换过的属正常收尾, 没替换的需人工处理
+            // 区分该域名是否替换成功过: 替换过的属正常收尾, 替换还在后台跑(等 429 重试结束)的等结果, 没替换的需人工处理
             const demoteDomain = urlToDomain.get(url) || url
             const replacedBefore = notifiedReplaced.has(demoteDomain)
+            const pendingBefore = pendingVerdict.has(demoteDomain)
             const unusedBefore = notifiedUnused.has(demoteDomain)
             logReplacementEvent(demoteDomain, 'auto_demoted',
               `连续 ${streak} 轮异常，已自动移出监控，不再检测（` +
               (replacedBefore ? '该域名此前已替换完成，属正常收尾'
+                : pendingBefore ? '该域名的替换仍在后台执行（等限流重试结束），最终结果会另行通知'
                 : unusedBefore ? '该域名未被系统使用，属清理存量'
                 : '该域名未替换成功，需人工检查') + '）', streak)
             sendFeishuText(
@@ -100,6 +103,8 @@ async function checkUrls(urlObjs, isComplete = false) {
               `- ${demoteDomain} 连续 ${streak} 轮异常, 已自动降级为非重要域名(不再检测)\n` +
               (replacedBefore
                 ? `- 该域名此前已替换完成, 本次移出属正常收尾`
+                : pendingBefore
+                  ? `- 该域名替换仍在后台执行(等 Clickflare 限流重试结束), 最终结果会另行通知, 请留意替换记录页`
                 : unusedBefore
                   ? `- 该域名未被两个系统使用, 正常移出无需处理`
                   : `- ⚠️ 该域名未替换成功, 请人工检查处理(lander/标签/备用域名)`)

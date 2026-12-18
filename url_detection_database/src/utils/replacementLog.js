@@ -8,7 +8,7 @@ const axios = require('axios')
  *
  * @param {string} domain 域名(hostname)
  * @param {string} event  事件类型: replace_start/backup_selected/sync/cf_result/ef_result/
- *                        both_unused/verdict/notice/verify_start/verify_result/verify_call/
+ *                        both_unused/await_verdict/verdict/notice/verify_start/verify_result/verify_call/
  *                        alert_sent/daily_report/auto_demoted/manual_demoted/safe_browsing
  * @param {object|string} detail 事件描述(面向用户的中文)
  * @param {number} [round] 第几轮异常(1-3), 系统级事件不传
