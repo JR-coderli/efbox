@@ -1,6 +1,6 @@
 <template>
   <div class="tabs-page">
-    <!-- 顶部 Tab 菜单栏（Material 风格：等宽分栏、选中蓝字+底部蓝色指示条、浅灰分隔线）。
+    <!-- 顶部 Tab 菜单栏（分段式：灰底容器 + 白色激活胶囊，选中字沿用蓝色）。
          页面入口由「媒体点击」菜单项控制，进到页面后三个 Tab 人人都可用 -->
     <div class="tab-bar">
       <div
@@ -108,7 +108,7 @@ watch(
   line-height: 40px;
   text-align: center;
   font-size: 14px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   color: #5f6368;
   background: transparent;
   border-radius: 8px;

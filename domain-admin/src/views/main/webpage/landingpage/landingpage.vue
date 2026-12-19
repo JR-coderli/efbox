@@ -2343,7 +2343,7 @@ onBeforeUnmount(() => {
               padding: 10px 12px;
               font-size: 13px;
               line-height: 1.5;
-              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+              font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
               background: #fff;
               transition: all 0.2s;
               box-shadow: none;

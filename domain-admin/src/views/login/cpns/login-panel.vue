@@ -68,12 +68,13 @@ async function handleLoginBtnClick() {
 }
 
 .login-card {
-  width: 420px;
+  box-sizing: border-box;
+  width: 360px; /* 含内边距的总宽(用户反馈 420 太宽, 收窄) */
   max-width: 100%;
   background: #fff;
   border-radius: 12px;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
-  padding: 48px 44px 40px;
+  padding: 40px 36px 32px;
 }
 
 /* 品牌区: 动图 logo + 名称并排居中 */
@@ -81,18 +82,18 @@ async function handleLoginBtnClick() {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  margin-bottom: 36px;
+  gap: 10px;
+  margin-bottom: 32px;
 
   .brand-logo {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     object-fit: contain;
   }
 
   .brand-name {
     margin: 0;
-    font-size: 28px;
+    font-size: 26px;
     font-weight: 700;
     letter-spacing: -0.01em;
     color: #1f2937;
@@ -194,12 +195,12 @@ async function handleLoginBtnClick() {
 
 @media (max-width: 480px) {
   .login-card {
-    padding: 36px 24px 32px;
+    padding: 32px 24px 28px;
     box-shadow: none;
   }
 
   .brand {
-    margin-bottom: 28px;
+    margin-bottom: 26px;
 
     .brand-name {
       font-size: 24px;

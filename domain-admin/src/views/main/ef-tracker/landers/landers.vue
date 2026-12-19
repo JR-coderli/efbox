@@ -1211,7 +1211,7 @@ async function handleReplace() {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   transition: background-color 0.2s;
 
   &:disabled {
@@ -1243,7 +1243,7 @@ async function handleReplace() {
 /* 弹窗容器: 谷歌标题(左对齐/中字重)+圆角; el-dialog 只当遮罩与关闭行为用 */
 :deep(.google-dialog) {
   border-radius: 12px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 
   .el-dialog__header {
     padding: 18px 24px 8px;
