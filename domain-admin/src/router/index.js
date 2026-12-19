@@ -108,11 +108,20 @@ router.beforeEach(async (to, from) => {
 
   if (token && to.path.startsWith('/main') && !routesLoaded) {
     const loginStore = useLoginStore()
-    resetFirstMenu()
-    await loginStore.loadLocalCacheAction()
-    routesLoaded = true
+    // 2026-12-18 登录慢排查: 刚点登录时 loginAccountAction 已经拉过用户信息/菜单并 addRoute 注册了动态路由,
+    // 这里再 loadLocalCacheAction 会把 菜单 + 角色全集 + 菜单全集 原样再请求一轮, 登录关键路径
+    // 变成 登录接口 → 用户信息/菜单 → 菜单/全集 三轮串行请求, 每轮在跨境链路上都可能 1~2s,
+    // 表现为"点登录后没反应, 等一会才跳转"。store 里已有菜单 = 刚登录过, 直接放行;
+    // 刷新页面时 pinia 状态为空, 仍走下面的兜底重新拉取(行为不变)。
+    if (loginStore.userMenus.length) {
+      routesLoaded = true
+    } else {
+      resetFirstMenu()
+      await loginStore.loadLocalCacheAction()
+      routesLoaded = true
 
-    return { ...to, replace: true }
+      return { ...to, replace: true }
+    }
   }
 
 
