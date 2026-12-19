@@ -1909,7 +1909,7 @@ defineExpose({
 
   :deep(.el-table) {
     border: none;
-    font-family: 'Google Sans', Roboto, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 
     .el-table__header-wrapper {
       th {
@@ -2184,7 +2184,7 @@ defineExpose({
   font-size: 20px;
   font-weight: 500;
   color: #202124;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 }
 
 :deep(.google-style-dialog .el-dialog__headerbtn) {

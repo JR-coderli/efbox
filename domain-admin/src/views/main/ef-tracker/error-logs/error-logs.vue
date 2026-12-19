@@ -680,7 +680,7 @@ onUnmounted(() => {
 .content-card {
   background: #fff;
   border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
 
@@ -740,7 +740,7 @@ onUnmounted(() => {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   transition: background-color 0.2s;
 
   &:disabled {
@@ -858,7 +858,7 @@ onUnmounted(() => {
 
 :deep(.google-table) {
   border: none;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 
   // 省略号截断修复（同媒体点击/转化回传 Tab）：Element 的 .cell.el-tooltip 自带 min-width:50px
   // （nowrap 长内容会把省略号顶出 td 边界），取消最小宽度让 .cell 能收缩到列宽内
@@ -965,7 +965,7 @@ onUnmounted(() => {
   vertical-align: middle;
   padding: 2px 10px;
   border-radius: 10px;
-  font-family: 'Roboto Mono', 'Consolas', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
@@ -991,7 +991,7 @@ onUnmounted(() => {
 
 /* ip：等宽字体（逐位比对友好），不加底色 */
 .mono-text {
-  font-family: 'Roboto Mono', 'Consolas', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   font-size: 12px;
 }
 
@@ -1063,7 +1063,7 @@ onUnmounted(() => {
 }
 
 .col-config-panel {
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 }
 
 .col-config-header {

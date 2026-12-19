@@ -374,7 +374,7 @@ onMounted(() => {
   font-size: 21px;
   font-weight: 500;
   color: #202124;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 
   .title-icon {
     display: inline-flex;
@@ -417,7 +417,7 @@ onMounted(() => {
 .content-card {
   background: #fff;
   border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10), 0 1px 2px rgba(0, 0, 0, 0.20);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   padding: 16px 20px;
   margin-bottom: 14px;
 }
@@ -504,7 +504,7 @@ onMounted(() => {
 }
 
 .dim { color: #9aa0a6; font-size: 12px; }
-.mono { font-family: 'Roboto Mono', Consolas, monospace; }
+.mono { font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace; }
 .ellip { max-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .display-name { font-weight: 500; }
 
@@ -517,7 +517,7 @@ onMounted(() => {
   font-weight: 500;
 
   &.global { background: #e8f0fe; color: #1a73e8; }
-  &.lp { background: #f1f3f4; color: #5f6368; font-family: 'Roboto Mono', Consolas, monospace; }
+  &.lp { background: #f1f3f4; color: #5f6368; font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace; }
 }
 
 /* ===== 归属 LP 选择器 ===== */
@@ -551,7 +551,7 @@ onMounted(() => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: 'Google Sans', Roboto, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
     color: #3c4043;
   }
 }
@@ -600,7 +600,7 @@ onMounted(() => {
 .lid-opt-id {
   flex-shrink: 0;
   min-width: 36px;
-  font-family: 'Roboto Mono', Consolas, monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   color: #5f6368;
   text-align: right;
 }
@@ -638,7 +638,7 @@ onMounted(() => {
   border-radius: 6px;
   background: #f1f3f4;
   color: #188038;
-  font-family: 'Roboto Mono', Consolas, monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -668,7 +668,7 @@ onMounted(() => {
 /* ===== 表单弹窗（谷歌风, 与落地页新建弹窗同款容器） ===== */
 :deep(.google-dialog) {
   border-radius: 12px;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 
   .el-dialog__header { padding: 18px 24px 8px; }
   .el-dialog__body { padding: 8px 24px 16px; }
@@ -788,7 +788,7 @@ onMounted(() => {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   transition: background-color 0.2s, box-shadow 0.2s;
 
   &:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -812,7 +812,7 @@ onMounted(() => {
 /* el-tooltip 传送到 body, scoped 选不中: 限制宽度并保留换行 */
 .dict-desc-tip.el-popper {
   max-width: 420px;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   line-height: 1.6;
   word-break: break-all;
 }

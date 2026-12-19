@@ -661,8 +661,8 @@ async function handleReplace() {
   .search-bar {
     padding: 12px;
     background: #fff;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     margin-bottom: 12px;
 
     .search-row {
@@ -1211,7 +1211,7 @@ async function handleReplace() {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   transition: background-color 0.2s;
 
   &:disabled {
@@ -1243,7 +1243,7 @@ async function handleReplace() {
 /* 弹窗容器: 谷歌标题(左对齐/中字重)+圆角; el-dialog 只当遮罩与关闭行为用 */
 :deep(.google-dialog) {
   border-radius: 12px;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 
   .el-dialog__header {
     padding: 18px 24px 8px;

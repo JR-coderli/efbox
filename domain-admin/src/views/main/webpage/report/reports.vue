@@ -2021,7 +2021,7 @@ watch(dailySelectedDimensions, () => {
   padding: 24px;
   background: #f8f9fa;
   min-height: 100vh;
-  font-family: 'Google Sans', 'Roboto', 'Segoe UI', Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 
 
   .g-page-header {
@@ -3044,7 +3044,7 @@ watch(dailySelectedDimensions, () => {
   }
 
   .g-id-badge {
-    font-family: 'Roboto Mono', monospace;
+    font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
     font-size: 12px;
     color: #5f6368;
   }

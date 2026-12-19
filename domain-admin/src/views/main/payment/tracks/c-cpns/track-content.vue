@@ -1137,7 +1137,7 @@ defineExpose({
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 }
 
 .google-btn-primary {
@@ -1222,7 +1222,7 @@ defineExpose({
 
 .content-card {
   background: #fff;
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid #e8eaed;
   position: relative;
@@ -1234,7 +1234,7 @@ defineExpose({
 
 :deep(.google-table) {
   border: none;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 
   .el-table__header-wrapper {
     th {
@@ -1282,13 +1282,13 @@ defineExpose({
         display: flex;
         align-items: center;
         justify-content: center;
-        font-family: 'Roboto Mono', monospace;
+        font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
         &:first-letter { margin-right: 1px; }
       }
     }
     td:first-child .cell {
       justify-content: center;
-      font-family: 'Google Sans', Roboto, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
     }
   }
 
@@ -1297,10 +1297,10 @@ defineExpose({
 
 .row-index { color: #9aa0a6; font-size: 13px; font-weight: 500; }
 .name-text { font-weight: 500; color: #202124; }
-.amount-text { font-family: 'Roboto Mono', monospace; font-size: 13px; color: #202124; }
+.amount-text { font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace; font-size: 13px; color: #202124; }
 
 .amount-diff {
-  font-family: 'Roboto Mono', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   font-size: 13px;
   &.is-positive { color: #1e8e3e; }
   &.is-negative { color: #d93025; }

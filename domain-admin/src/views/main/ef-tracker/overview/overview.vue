@@ -485,7 +485,7 @@ onBeforeUnmount(() => {
 .nc-value {
   font-size: 24px;
   font-weight: 700;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 }
 
 .nc-hint {

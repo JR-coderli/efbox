@@ -3176,8 +3176,8 @@ onUnmounted(() => {
     gap: 16px;
     padding: 12px 16px;
     background: #fff;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     margin-bottom: 12px;
     flex-wrap: wrap;
 
@@ -3296,8 +3296,8 @@ onUnmounted(() => {
   .search-bar {
     padding: 12px;
     background: #fff;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     margin-bottom: 12px;
 
     .search-row {

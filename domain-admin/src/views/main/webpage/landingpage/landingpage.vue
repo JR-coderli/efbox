@@ -2115,8 +2115,8 @@ onBeforeUnmount(() => {
   .search-bar {
     padding: 10px 12px;
     background: #fff;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 
     .search-row {
       display: flex;
@@ -2343,7 +2343,7 @@ onBeforeUnmount(() => {
               padding: 10px 12px;
               font-size: 13px;
               line-height: 1.5;
-              font-family: 'Google Sans', Roboto, Arial, sans-serif;
+              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
               background: #fff;
               transition: all 0.2s;
               box-shadow: none;

@@ -502,7 +502,7 @@ defineExpose({ setModalVisible })
     font-size: 18px;
     font-weight: 500;
     color: #202124;
-    font-family: 'Google Sans', Roboto, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   }
 
   .el-dialog__headerbtn {
@@ -706,7 +706,7 @@ defineExpose({ setModalVisible })
       .node-permission {
         font-size: 11px;
         color: #9aa0a6;
-        font-family: 'Roboto Mono', monospace;
+        font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
       }
 
       &.node-disabled {
@@ -755,7 +755,7 @@ defineExpose({ setModalVisible })
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   min-width: 60px;
 }
 

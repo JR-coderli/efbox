@@ -133,7 +133,7 @@ router.beforeEach(async (to, from) => {
   if (to.meta.title) {
     document.title = to.meta.title
   } else {
-    document.title = "网页管理系统"
+    document.title = "EFBox"
   }
 })
 

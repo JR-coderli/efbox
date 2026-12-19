@@ -377,7 +377,7 @@ defineExpose({
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 }
 
 .google-btn-primary {
@@ -404,7 +404,7 @@ defineExpose({
 .content-card {
   background: #fff;
   border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
 
@@ -416,7 +416,7 @@ defineExpose({
 
 :deep(.google-table) {
   border: none;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 
   .el-table__header-wrapper {
     th {
@@ -465,7 +465,7 @@ defineExpose({
 .role-id {
   color: #5f6368;
   font-size: 13px;
-  font-family: 'Roboto Mono', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
 }
 
 
@@ -728,7 +728,7 @@ defineExpose({
   }
 
   .content-card {
-    border-radius: 8px;
+    border-radius: 12px;
   }
 
   :deep(.google-table) {

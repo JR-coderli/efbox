@@ -132,6 +132,8 @@ function handleInstantInput(value) {
 .search {
   background-color: #fff;
   padding: 20px;
+  border: 1px solid #e8eaed;
+  border-radius: 12px;
 }
 
 .el-form-item {

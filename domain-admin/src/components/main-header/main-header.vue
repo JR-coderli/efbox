@@ -1,13 +1,16 @@
 <template>
   <div class="main-header">
-    <div class="menu-icon" @click="handleMenuIconClick">
-      <svg viewBox="0 0 24 24">
-        <!-- 折叠状态：显示汉堡菜单图标 -->
-        <path v-if="isFold" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
-        <!-- 展开状态：显示左箭头图标 -->
-        <path v-else d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
-      </svg>
-    </div>
+    <!-- 移动端抽屉入口: 桌面端的折叠按钮已移到侧栏 logo 行, 但移动端侧栏默认收起在屏幕外,
+         必须在顶栏留一个按钮才能打开抽屉(main.vue checkMobile 强制 isFold=true) -->
+    <button
+      v-if="isMobile"
+      class="mobile-menu-btn"
+      type="button"
+      title="打开菜单"
+      @click="emit('foldChange', false)"
+    >
+      <panel-left-open :size="20" :stroke-width="1.75" />
+    </button>
     <div class="content">
       <header-crumb />
       <div class="content-right">
@@ -19,6 +22,7 @@
 </template>
 
 <script setup>
+import { PanelLeftOpen } from 'lucide-vue-next'
 import HeaderInfo from './c-cpns/header-info.vue'
 import HeaderCrumb from './c-cpns/header-crumb.vue'
 import HeaderRecent from './c-cpns/header-recent.vue'
@@ -37,12 +41,6 @@ const props = defineProps({
 
 
 const emit = defineEmits(['foldChange'])
-
-
-function handleMenuIconClick() {
-
-  emit('foldChange', !props.isFold)
-}
 </script>
 
 <style lang="less" scoped>
@@ -54,26 +52,8 @@ function handleMenuIconClick() {
   background-color: #fff;
   border-bottom: 1px solid #e8eaed;
 
-  .menu-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    transition: background-color 0.2s ease;
-    color: #5f6368;
-
-    svg {
-      width: 24px;
-      height: 24px;
-      fill: currentColor;
-    }
-
-    &:hover {
-      background-color: #f1f3f4;
-    }
+  .mobile-menu-btn {
+    display: none; /* 仅移动端(≤768px)显示 */
   }
 
   .content {
@@ -81,7 +61,7 @@ function handleMenuIconClick() {
     justify-content: space-between;
     align-items: center;
     flex: 1;
-    padding: 0 18px;
+    padding: 0 20px;
     min-width: 0;
 
     .content-right {
@@ -95,6 +75,25 @@ function handleMenuIconClick() {
 
 @media (max-width: 768px) {
   .main-header {
+    .mobile-menu-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      margin-left: 12px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #5f6368;
+      cursor: pointer;
+
+      &:hover {
+        background-color: #f1f3f4;
+        color: #202124;
+      }
+    }
+
     .content {
       padding: 0 12px;
 
@@ -109,9 +108,10 @@ function handleMenuIconClick() {
 
 @media (max-width: 480px) {
   .main-header {
-    .menu-icon {
-      width: 36px;
-      height: 36px;
+    .mobile-menu-btn {
+      width: 32px;
+      height: 32px;
+      margin-left: 8px;
     }
 
     .content {

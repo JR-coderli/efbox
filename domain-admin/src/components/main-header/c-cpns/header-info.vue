@@ -6,7 +6,7 @@
       <el-dropdown trigger="click" @command="handleTaskCommand" :hide-on-click="false" @visible-change="handlePanelVisibleChange">
         <span class="bell-icon" @click="handleBellClick">
           <span v-if="runningTaskCount > 0" class="badge">{{ runningTaskCount > 99 ? '99+' : runningTaskCount }}</span>
-          <el-icon><Bell /></el-icon>
+          <bell :size="20" :stroke-width="1.75" />
         </span>
         <template #dropdown>
           <el-dropdown-menu class="task-dropdown">
@@ -26,7 +26,7 @@
             <el-scrollbar max-height="350px">
               <div v-if="taskTab === 'running'">
                 <div v-if="runningTasks.length === 0" class="no-tasks">
-                  <el-icon><Loading /></el-icon>
+                  <el-icon><loader-circle :size="40" :stroke-width="1.5" /></el-icon>
                   <span>暂无运行中的任务</span>
                 </div>
                 <div v-else class="task-list">
@@ -44,13 +44,13 @@
                         <span class="progress-text">{{ task.progress }}%</span>
                       </div>
                     </div>
-                    <el-icon class="loading-icon"><Loading /></el-icon>
+                    <el-icon class="loading-icon"><loader-circle :size="16" :stroke-width="2" /></el-icon>
                   </div>
                 </div>
               </div>
               <div v-else>
                 <div v-if="completedTasks.length === 0" class="no-tasks">
-                  <el-icon><Document /></el-icon>
+                  <el-icon><file-text :size="40" :stroke-width="1.5" /></el-icon>
                   <span>暂无已完成的任务</span>
                 </div>
                 <div v-else class="task-list completed-list">
@@ -68,11 +68,11 @@
                     </div>
                     <div class="task-actions">
                       <el-button link type="primary" @click="handlePreview(task)">
-                        <el-icon><View /></el-icon>
+                        <el-icon><eye :size="14" /></el-icon>
                         预览
                       </el-button>
                       <el-button link type="primary" @click="handleDownload(task)">
-                        <el-icon><Download /></el-icon>
+                        <el-icon><download :size="14" /></el-icon>
                         下载
                       </el-button>
                     </div>
@@ -82,7 +82,7 @@
             </el-scrollbar>
             <div class="task-dropdown-footer">
               <span @click="handleRefreshTasks">
-                <el-icon><Refresh /></el-icon>
+                <el-icon><refresh-cw :size="14" /></el-icon>
                 刷新
               </span>
             </div>
@@ -90,7 +90,7 @@
         </template>
       </el-dropdown>
       <span @click="handlePositionClick">
-        <el-icon><Position /></el-icon>
+        <el-icon><locate-fixed :size="20" :stroke-width="1.75" /></el-icon>
       </span>
     </div>
 
@@ -103,22 +103,22 @@
             :alt="userName || 'User'"
             @error="handleAvatarError"
           >
-            <el-icon><User /></el-icon>
+            <el-icon><user :size="16" /></el-icon>
           </el-avatar>
           <span class="name">{{ userName }}</span>
         </span>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item @click="handleExitClick">
-              <el-icon><CircleClose /></el-icon>
+              <el-icon><log-out :size="16" /></el-icon>
               <span>退出系统</span>
             </el-dropdown-item>
             <el-dropdown-item divided @click="handleProfileClick">
-              <el-icon><InfoFilled /></el-icon>
+              <el-icon><info :size="16" /></el-icon>
               <span>个人信息</span>
             </el-dropdown-item>
             <el-dropdown-item>
-              <el-icon><Unlock /></el-icon>
+              <el-icon><lock-open :size="16" /></el-icon>
               <span>修改密码</span>
             </el-dropdown-item>
           </el-dropdown-menu>
@@ -142,20 +142,20 @@ import { BASE_URL } from '@/services/request/config'
 import { getCrawlerTaskList } from '@/services/main/webpage/crawler'
 import { getDownloadUrl, getPreviewUrl } from '@/services/main/webpage/crawler'
 import CrawlerTaskDialog from '@/views/main/webpage/landingpage/c-cpns/CrawlerDialog.vue'
+// 顶栏框架图标用 lucide 线条图标(与侧栏一致); 页面内部的 el-icon 仍是 Element 图标
 import {
   Bell,
-  Position,
-  CircleClose,
-  InfoFilled,
-  Unlock,
-  Loading,
-  Document,
-  View,
+  LocateFixed,
+  LogOut,
+  Info,
+  LockOpen,
+  LoaderCircle,
+  FileText,
+  Eye,
   Download,
-  Refresh,
-  Check,
+  RefreshCw,
   User
-} from '@element-plus/icons-vue'
+} from 'lucide-vue-next'
 
 
 const runningTasks = ref([])
@@ -599,7 +599,7 @@ const avatar_url = computed(() => {
   width: 360px;
   padding: 0;
   border: 1px solid #e8eaed;
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
 
   .task-dropdown-header {

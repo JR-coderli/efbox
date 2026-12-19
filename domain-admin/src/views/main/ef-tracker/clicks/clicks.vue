@@ -91,31 +91,30 @@ watch(
   min-height: 100%;
 }
 
+/* 分段式 tab(参考 Attu): 灰底容器 + 白色激活胶囊; 选中文字沿用项目主蓝 */
 .tab-bar {
   display: flex;
+  gap: 4px;
   margin: 8px 8px 0;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+  padding: 4px;
+  background: #f1f3f4;
+  border-radius: 12px;
 }
 
 .tab-item {
   position: relative;
   flex: 1;
-  height: 48px;
-  line-height: 48px;
+  height: 40px;
+  line-height: 40px;
   text-align: center;
   font-size: 14px;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   color: #5f6368;
+  background: transparent;
+  border-radius: 8px;
   cursor: pointer;
   user-select: none;
-  border-bottom: 3px solid transparent;
-  transition: color 0.2s;
-
-  &:not(:last-child) {
-    border-right: 1px solid #e8eaed;
-  }
+  transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
 
   &:hover {
     color: #202124;
@@ -123,8 +122,9 @@ watch(
 
   &.is-active {
     color: #1a73e8;
-    font-weight: 500;
-    border-bottom-color: #1a73e8;
+    font-weight: 600;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 
     &:hover {
       color: #1a73e8;

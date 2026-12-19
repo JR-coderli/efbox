@@ -625,7 +625,7 @@ function switchSheet(i) {
   border-collapse: collapse;
   background: #fff;
   font-size: 12px;
-  font-family: 'Roboto Mono', 'Consolas', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   flex-shrink: 0;
 
   td {

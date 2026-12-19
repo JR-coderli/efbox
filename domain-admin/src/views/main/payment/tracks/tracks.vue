@@ -2478,7 +2478,7 @@ onUnmounted(() => {
   padding: 0 6px;
   border: none;
   font-size: 13px;
-  font-family: 'Roboto Mono', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   text-align: center;
   outline: none;
   color: #202124;

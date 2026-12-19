@@ -10,7 +10,7 @@
         @click="handleClick(item)"
       >
         <span class="recent-icon">
-          <component :is="getIcon(item.icon)" />
+          <component :is="resolveMenuIcon(item.icon)" :size="14" :stroke-width="1.75" />
         </span>
         <span class="recent-name">{{ item.name }}</span>
       </div>
@@ -23,35 +23,12 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import useLoginStore from '@/stores/login/login'
-import {
-  Monitor,
-  Cpu,
-  User,
-  ChromeFilled,
-  Setting,
-  Tickets,
-  Lock
-} from '@element-plus/icons-vue'
+import { resolveMenuIcon } from '@/utils/icon-map'
 
 const router = useRouter()
 const route = useRoute()
 const loginStore = useLoginStore()
 const userMenus = loginStore.userMenus
-
-
-const iconMap = {
-  Monitor,
-  Cpu,
-  User,
-  ChromeFilled,
-  Setting,
-  Tickets,
-  Lock
-}
-
-function getIcon(iconName) {
-  return iconMap[iconName] || User
-}
 
 
 const recentMenus = ref([])

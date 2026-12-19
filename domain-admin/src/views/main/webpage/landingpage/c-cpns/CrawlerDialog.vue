@@ -575,7 +575,7 @@ defineExpose({
           font-size: 13px;
           color: #5f6368;
           font-weight: 400;
-          font-family: 'Roboto Mono', 'Consolas', monospace;
+          font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
           display: inline-flex;
           align-items: center;
           gap: 4px;

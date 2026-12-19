@@ -11,16 +11,17 @@
       <!-- 侧边栏：移动端使用抽屉模式，桌面端使用固定模式 -->
       <el-aside
         :class="['main-aside', { 'is-mobile': isMobile, 'is-open': !isFold }]"
-        :width="isFold ? '64px' : '240px'"
+        :width="isFold ? '64px' : '256px'"
       >
         <main-menu
           :is-fold="isFold"
           :is-mobile-open="isMobile && !isFold"
           @menu-item-click="handleMenuItemClick"
+          @fold-change="handleFoleChange"
         />
       </el-aside>
       <el-container>
-        <el-header v-show="isHeaderVisible" height="51px" style="border-bottom: 1px solid #e8eaed;">
+        <el-header v-show="isHeaderVisible" height="56px">
           <main-header :is-fold="isFold" :is-mobile="isMobile" @fold-change="handleFoleChange" />
         </el-header>
         <el-main><router-view /></el-main>
@@ -118,7 +119,7 @@ onUnmounted(() => {
     .main-aside {
       overflow: visible;
       background-color: transparent;
-      transition: none;
+      transition: width 0.3s ease; /* 与 main-menu 自身的 width 过渡同步, 折叠时 aside 跟着收 */
       z-index: 100;
 
 
@@ -128,7 +129,7 @@ onUnmounted(() => {
         left: 0;
         height: 100vh;
         z-index: 100;
-        width: 240px !important;
+        width: 280px !important;
         transform: translateX(-100%);
         transition: transform 0.3s ease;
 
@@ -140,7 +141,7 @@ onUnmounted(() => {
 
     .el-main {
 
-      background-color: #fdfdfd;
+      background-color: #fafafa;
 
 
       overflow-x: hidden;
@@ -161,7 +162,7 @@ onUnmounted(() => {
   .main {
     .main-content {
       .el-aside {
-        width: 240px !important;
+        width: 280px !important;
       }
 
       .el-header {

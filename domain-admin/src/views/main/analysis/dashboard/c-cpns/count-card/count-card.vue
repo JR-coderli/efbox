@@ -63,40 +63,42 @@ onMounted(() => {
 </script>
 
 <style lang="less" scoped>
+/* 统计卡(参考 Attu 概览卡): 白底 + 细边框 + 12px 圆角, 上标签 / 大数字 / 下说明 */
 .count-card {
   display: flex;
   flex-direction: column;
-  padding: 0 20px;
-  height: 130px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 130px;
+  padding: 18px 20px;
   background: white;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e8eaed;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 
   .header {
     display: flex;
-    height: 38px;
-    font-size: 14px;
-    color: rgba(0, 0, 0, 0.45);
+    align-items: center;
     justify-content: space-between;
-    align-items: flex-end;
+    font-size: 13px;
+    color: #5f6368;
   }
 
   .content {
     display: flex;
     align-items: center;
-    flex: 1;
-    margin-left: 0px;
-    font-size: 26px;
-    color: rgba(0, 0, 0, 0.85);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #202124;
+    font-variant-numeric: tabular-nums;
   }
 
   .footer {
     display: flex;
-    height: 38px;
-    line-height: 38px;
-    font-size: 14px;
-    letter-spacing: 1px;
-    color: rgba(0, 0, 0, 0.85);
-    border-top: 1px solid #f0f0f0;
+    gap: 6px;
+    font-size: 13px;
+    color: #5f6368;
   }
 }
 </style>

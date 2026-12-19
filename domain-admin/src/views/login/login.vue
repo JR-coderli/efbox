@@ -15,7 +15,7 @@ import LoginPanel from './cpns/login-panel.vue';
   align-items: center;
   width: 100%;
   height: 100vh;
-  background: #f0f2f5;
+  background: #f5f6f7;
 }
 
 

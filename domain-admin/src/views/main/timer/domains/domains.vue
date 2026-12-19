@@ -982,7 +982,7 @@ async function loadLogs() {
   padding: 8px 16px;
   background: #fff;
   border: 1px solid #e8eaed;
-  border-radius: 8px;
+  border-radius: 12px;
   margin-bottom: 12px;
   font-size: 13px;
   cursor: pointer; /* 点击整条展开/收起替换过程日志 */
@@ -1089,7 +1089,7 @@ async function loadLogs() {
 .coverage-card {
   background: #fff;
   border: 1px solid #e8eaed;
-  border-radius: 8px;
+  border-radius: 12px;
   margin-bottom: 12px;
   overflow: hidden;
 }
@@ -1188,7 +1188,7 @@ async function loadLogs() {
 }
 
 .coverage-domain {
-  font-family: 'Roboto Mono', 'Consolas', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   font-size: 12px;
   color: #202124;
 }

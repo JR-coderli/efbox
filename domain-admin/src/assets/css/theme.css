@@ -1,0 +1,77 @@
+/* EFBox 设计令牌 + Element Plus 覆盖（Attu 版式）。
+   色板沿用项目原有 Google 灰蓝（#1a73e8 / #e8f0fe / #202124 / #5f6368 / #e8eaed / #f1f3f4），
+   这里只统一字体、圆角、层级和框架尺寸，不引入新颜色。
+   选择器说明：
+   :root        应用 token（--app-*，不与 Element 冲突）
+   html:root    Element 变量。theme-chalk/base.css 在 :root 上声明同名变量，且随组件按需加载
+                在 main.js 静态 CSS 之后注入，所以需要更高特异性 (0,1,1) > (0,1,0) 才能稳定生效
+   html .el-x   组件级变量声明在组件元素上（如 .el-card{--el-card-border-radius}），
+                从 :root 继承的值会输给元素自身声明，必须直接覆盖元素 */
+:root {
+  --app-primary: #1a73e8;
+  --app-primary-hover: #1765cc;
+  --app-primary-active: #1557b0;
+  --app-primary-soft: #e8f0fe;
+  --app-text: #202124;
+  --app-text-regular: #3c4043;
+  --app-text-secondary: #5f6368;
+  --app-text-placeholder: #9aa0a6;
+  --app-border: #e8eaed;
+  --app-border-strong: #dadce0;
+  --app-fill: #f1f3f4;
+  --app-bg: #fafafa;
+  --app-bg-card: #ffffff;
+  --app-radius-card: 12px;
+  --app-radius-ctl: 8px;
+  --app-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --app-shadow-pop: 0 4px 16px rgba(60, 64, 67, 0.15);
+  --app-sidebar-width: 256px;
+  --app-sidebar-width-folded: 64px;
+  --app-header-height: 56px;
+  --app-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --app-font-mono: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
+}
+
+html:root {
+  --el-font-family: var(--app-font-sans);
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 4px;
+  --el-bg-color-page: var(--app-bg);
+}
+
+/* 组件级：卡片 / 弹窗 / 表格的圆角与层级 */
+html .el-card {
+  --el-card-border-radius: var(--app-radius-card);
+  --el-card-border-color: var(--app-border);
+  --el-card-box-shadow: var(--app-shadow-card);
+}
+html .el-dialog {
+  --el-dialog-border-radius: var(--app-radius-card);
+  --el-dialog-box-shadow: 0 8px 30px rgba(60, 64, 67, 0.18);
+}
+html .el-table {
+  --el-table-border-radius: var(--app-radius-card);
+}
+html .el-popper.is-light {
+  border-radius: var(--app-radius-ctl);
+}
+
+/* 基础 */
+html, body {
+  font-family: var(--app-font-sans);
+  color: var(--app-text);
+}
+body {
+  background: var(--app-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--app-border-strong); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #bdc1c6; }
+
+/* 内容区 */
+.el-main {
+  background-color: var(--app-bg);
+}

@@ -1,17 +1,26 @@
 <template>
   <div class="main-menu" :class="{ 'is-fold': isFold, 'is-mobile-open': isMobileOpen }">
-    <!-- Logo -->
+    <!-- Logo 行(与顶栏等高 56px): 品牌动图 + 名称 + 折叠按钮(折叠态变成骑在右边框上的小图钉) -->
     <div class="logo">
-      <img class="logo-img" src="@/assets/img/full-screen-loading.gif" alt="" />
-      <h2 v-show="!isFold" class="logo-title">管理系统</h2>
+      <img class="logo-mark" src="@/assets/img/full-screen-loading.gif" alt="" />
+      <h2 v-show="!isFold" class="logo-title">EFBox</h2>
+      <button
+        class="fold-toggle"
+        type="button"
+        :title="isFold ? '展开侧栏' : '收起侧栏'"
+        @click.stop="emit('foldChange', !isFold)"
+      >
+        <panel-left-close v-if="!isFold" :size="18" :stroke-width="1.75" />
+        <panel-left-open v-else :size="16" :stroke-width="1.75" />
+      </button>
     </div>
 
     <!-- Menu -->
     <div class="menu-container">
-      <div class="menu-list" ref="menuListRef">
+      <div class="menu-list">
         <!-- 遍历一级菜单 -->
         <div
-          v-for="(item, index) in userMenus"
+          v-for="item in userMenus"
           :key="item.id"
           :data-id="item.id"
           :data-level="1"
@@ -19,7 +28,7 @@
           @mouseenter="handleMouseEnter(item)"
           @mouseleave="handleMouseLeave"
         >
-          <!-- 一级菜单 -->
+          <!-- 一级菜单(图标: 后端存的 Element 图标名经 icon-map 解析成 lucide) -->
           <div
             class="menu-item"
             :class="{ 'is-active': isParentActive(item) }"
@@ -27,11 +36,11 @@
           >
             <div class="menu-item-content">
               <span class="menu-icon">
-                <component :is="item.icon" />
+                <component :is="resolveMenuIcon(item.icon)" :size="18" :stroke-width="1.75" />
               </span>
               <span v-show="!isFold" class="menu-label">{{ item.name }}</span>
               <span v-show="!isFold && item.directLink !== 1 && item.children && item.children.length > 0" class="menu-arrow" :class="{ 'is-expanded': expandedMenus.includes(item.id) }">
-                <svg viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+                <chevron-down :size="16" :stroke-width="2" />
               </span>
             </div>
           </div>
@@ -81,28 +90,33 @@
           </transition>
         </div>
       </div>
+    </div>
 
-      <!-- 底部按钮组 -->
-      <!-- <div class="bottom-actions">
-        <div class="action-btn" @click="toggleHeaderVisible" :title="isHeaderVisible ? '隐藏顶部栏' : '显示顶部栏'">
-          <svg v-if="isHeaderVisible" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-            <path d="M3 4h18v2H3V4zm0 14h18v2H3v-2zm0-5h18v2H3v-2z"/>
-          </svg>
-          <svg v-else viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
-          </svg>
-        </div>
-      </div> -->
+    <!-- 底部: 版本号 + 顶栏显示开关(原先被注释掉的 bottom-actions, 移到这里) -->
+    <div class="menu-footer">
+      <span v-show="!isFold" class="version">v{{ APP_VERSION }}</span>
+      <button
+        class="footer-btn"
+        type="button"
+        :title="isHeaderVisible ? '隐藏顶部栏' : '显示顶部栏'"
+        @click="toggleHeaderVisible"
+      >
+        <panel-top-open v-if="isHeaderVisible" :size="16" :stroke-width="1.75" />
+        <panel-top-close v-else :size="16" :stroke-width="1.75" />
+      </button>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, PanelTopClose, PanelTopOpen } from 'lucide-vue-next'
 import useLoginStore from '@/stores/login/login'
 import useMainStore from '@/stores/main/main'
 import { useRoute, useRouter } from 'vue-router'
 import { mapPathToMenu } from '@/utils/map-menus'
+import { resolveMenuIcon } from '@/utils/icon-map'
+import { APP_VERSION } from '@/global/constants'
 
 
 const mainStore = useMainStore()
@@ -134,7 +148,8 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['menuItemClick'])
+// foldChange: 折叠按钮已从顶栏移到侧栏 logo 行, 由 main.vue 统一处理折叠状态
+const emit = defineEmits(['menuItemClick', 'foldChange'])
 
 
 const expandedMenus = ref([])
@@ -284,6 +299,8 @@ watch(currentRouteId, (newVal) => {
 </script>
 
 <style lang="less" scoped>
+/* 侧栏: 白底、256px/折叠 64px。配色沿用原样(选中 #e8f0fe 底 + #1a73e8 字),
+   版式参考 Attu: logo 行与顶栏等高、折叠按钮在 logo 行右侧、底部版本/开关区。 */
 .main-menu {
   height: 100%;
   background-color: #fff;
@@ -291,7 +308,7 @@ watch(currentRouteId, (newVal) => {
   display: flex;
   flex-direction: column;
   transition: width 0.3s ease;
-  width: 240px;
+  width: 256px;
 
   &.is-fold {
     width: 64px;
@@ -300,24 +317,27 @@ watch(currentRouteId, (newVal) => {
 
 
 .logo {
+  position: relative;
   display: flex;
   align-items: center;
-  height: 50px;
-  padding: 0 16px;
+  height: 56px;
+  padding: 0 12px 0 16px;
   border-bottom: 1px solid #e8eaed;
   flex-shrink: 0;
 
-  .logo-img {
-    height: 28px;
-    width: 28px;
+  .logo-mark {
+    width: 32px;
+    height: 32px;
     flex-shrink: 0;
+    object-fit: contain;
   }
 
   .logo-title {
     flex: 1;
-    margin-left: 12px;
-    font-size: 18px;
-    font-weight: 400;
+    margin-left: 10px;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     color: #202124;
     white-space: nowrap;
     overflow: hidden;
@@ -326,56 +346,51 @@ watch(currentRouteId, (newVal) => {
   }
 }
 
+/* 折叠按钮: 展开态在 logo 行右侧; 折叠态变成骑在右边框上的小图钉 */
+.fold-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #5f6368;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    background: #f1f3f4;
+    color: #202124;
+  }
+}
+
 .is-fold {
   .logo {
     justify-content: center;
     padding: 0;
+  }
 
-    .logo-img {
-      margin: 0;
+  .fold-toggle {
+    position: absolute;
+    right: -10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1px solid #e8eaed;
+    color: #5f6368;
+    z-index: 2;
+
+    &:hover {
+      border-color: #dadce0;
+      color: #202124;
+      background: #fff;
     }
-  }
-
-
-  .bottom-actions {
-    display: none;
-  }
-}
-
-
-.bottom-actions {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  display: flex;
-  gap: 6px;
-  z-index: 10;
-}
-
-.action-btn {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f1f3f4;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  color: #5f6368;
-
-  &:hover {
-    background: #e8eaed;
-    color: #202124;
-  }
-
-  &:active {
-    background: #dadce0;
-  }
-
-  svg {
-    width: 18px;
-    height: 18px;
   }
 }
 
@@ -383,6 +398,7 @@ watch(currentRouteId, (newVal) => {
 .menu-container {
   position: relative;
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: visible;
 }
@@ -441,7 +457,7 @@ watch(currentRouteId, (newVal) => {
   display: flex;
   align-items: center;
   height: 40px;
-  padding: 0 16px;
+  padding: 0 12px;
 }
 
 .drag-handle {
@@ -487,12 +503,6 @@ watch(currentRouteId, (newVal) => {
   color: #5f6368;
   transition: transform 0.2s ease;
 
-  svg {
-    width: 18px;
-    height: 18px;
-    fill: currentColor;
-  }
-
   &.is-expanded {
     transform: rotate(180deg);
   }
@@ -530,8 +540,9 @@ watch(currentRouteId, (newVal) => {
   margin-left: 8px;
   z-index: 1000;
   background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  border: 1px solid #e8eaed;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(60, 64, 67, 0.15);
   min-width: 160px;
   overflow: visible;
 
@@ -550,14 +561,15 @@ watch(currentRouteId, (newVal) => {
 }
 
 .submenu-popup-inner {
-  padding: 4px 0;
+  padding: 4px 6px;
 }
 
 .submenu-popup-item {
   display: flex;
   align-items: center;
-  height: 40px;
-  padding: 0 16px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
   cursor: pointer;
   transition: background-color 0.15s ease;
 
@@ -634,12 +646,6 @@ watch(currentRouteId, (newVal) => {
     border-radius: 2px;
     background: #1a73e8;
     visibility: var(--ai-show, hidden);
-    /* 高度/位置按贴边模式(--edge, 由 activeSubIndex 提供):
-       - 空(中间项): 行内居中段, 上下各收 6px
-       - top(首项):   贴竖线顶(4px), 高度=行高36-6=30px 只收底边(下拉圆角)
-       - bottom(末项): 贴竖线底, 只收顶边
-       - full(仅一项): 沾满整条竖线(4px ~ bottom 12px)
-       默认值=中间项形态; 行内 --edge 变量走 CSS 分支技巧: 用 --edge-top 等开关量切换 */
     /* 位置/高度: activeSubIndex 直接算好(贴顶/贴底/沾满/居中四形态), 行内变量传入 */
     top: var(--seg-top, calc(4px + (var(--ai, 1) - 1) * 36px + 6px));
     height: var(--seg-h, 24px);
@@ -709,6 +715,49 @@ watch(currentRouteId, (newVal) => {
 }
 
 
+/* 底部区: 版本号 + 顶栏显示开关 */
+.menu-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 10px 16px;
+  border-top: 1px solid #e8eaed;
+  flex-shrink: 0;
+
+  .version {
+    font-size: 12px;
+    color: #9aa0a6;
+    font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
+  }
+}
+
+.footer-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #5f6368;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    background: #f1f3f4;
+    color: #202124;
+  }
+}
+
+.is-fold {
+  .menu-footer {
+    justify-content: center;
+    padding: 10px 0;
+  }
+}
+
+
 .menu-container {
   &::-webkit-scrollbar {
     width: 6px;
@@ -730,26 +779,11 @@ watch(currentRouteId, (newVal) => {
 
 
 @media (max-width: 1024px) {
-  .main-menu {
-    width: 200px;
-
-    &.is-fold {
-      width: 56px;
-    }
-  }
-
   .logo {
-    height: 48px;
-    padding: 0 12px;
-
-    .logo-img {
-      height: 24px;
-      width: 24px;
-    }
+    padding: 0 12px 0 12px;
 
     .logo-title {
       font-size: 16px;
-      margin-left: 8px;
     }
   }
 
@@ -794,25 +828,13 @@ watch(currentRouteId, (newVal) => {
   }
 
 
-  .menu-container {
-    height: calc(100vh - 56px);
-    overflow-y: auto;
-  }
-
   .logo {
     height: 56px;
-    padding: 0 20px;
+    padding: 0 12px 0 20px;
     justify-content: flex-start;
-
-    .logo-img {
-      height: 28px;
-      width: 28px;
-      margin: 0;
-    }
 
     .logo-title {
       font-size: 18px;
-      margin-left: 12px;
     }
   }
 
@@ -838,11 +860,6 @@ watch(currentRouteId, (newVal) => {
   .menu-arrow {
     width: 24px;
     height: 24px;
-
-    svg {
-      width: 20px;
-      height: 20px;
-    }
   }
 
   .submenu {

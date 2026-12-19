@@ -598,7 +598,7 @@ onMounted(() => {
   padding: 20px;
   height: 100%;
   box-sizing: border-box;
-  font-family: 'Google Sans', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   color: #1f1f1f;
   line-height: 1.6;
   background: #f1f3f4;
@@ -1017,7 +1017,7 @@ onMounted(() => {
 .user-item-id, .group-item-id {
   font-size: 12px;
   color: #5f6368;
-  font-family: 'Roboto Mono', 'Courier New', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1280,7 +1280,7 @@ onMounted(() => {
 .history-receiver {
   font-size: 12px;
   color: #5f6368;
-  font-family: 'Roboto Mono', 'Courier New', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

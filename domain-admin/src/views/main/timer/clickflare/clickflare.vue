@@ -952,13 +952,12 @@ onMounted(() => {
   height: 100%;
   display: flex;
   flex-direction: column;
-  font-family: 'Roboto', 'Google Sans', 'Helvetica Neue', Arial, 'Microsoft YaHei', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 
   .content-card {
     background: #fff;
-    border-radius: 8px;
-    box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3),
-      0 1px 3px 1px rgba(60, 64, 67, 0.15);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     overflow: hidden;
     flex: 1;
     min-height: 0;

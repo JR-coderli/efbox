@@ -10,31 +10,23 @@
       <el-form-item prop="name">
         <el-input
           v-model="account.name"
-          placeholder="账号"
+          placeholder="请输入账号"
           size="large"
           class="google-input"
           @keyup.enter="onEnter"
-        >
-          <template #prefix>
-            <el-icon class="input-icon"><User /></el-icon>
-          </template>
-        </el-input>
+        />
       </el-form-item>
 
       <el-form-item prop="password">
         <el-input
           v-model="account.password"
           type="password"
-          placeholder="密码"
+          placeholder="请输入密码"
           size="large"
           show-password
           class="google-input"
           @keyup.enter="onEnter"
-        >
-          <template #prefix>
-            <el-icon class="input-icon"><Lock /></el-icon>
-          </template>
-        </el-input>
+        />
       </el-form-item>
     </el-form>
   </div>
@@ -43,7 +35,6 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { User, Lock } from '@element-plus/icons-vue'
 import useLoginStore from '@/stores/login/login'
 import { localCache } from '@/utils/cache'
 
@@ -142,8 +133,8 @@ defineExpose({
 
 .google-input {
   :deep(.el-input__wrapper) {
-    border-radius: 8px;
-    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    border: 1px solid #d9d9d9;
     box-shadow: none;
     padding: 4px 12px;
     background-color: #fff;
@@ -187,10 +178,6 @@ defineExpose({
     }
   }
 
-  .input-icon {
-    font-size: 16px;
-    color: #6b7280;
-  }
 
   :deep(.el-input__password) {
     color: #6b7280;
@@ -222,9 +209,6 @@ defineExpose({
       }
     }
 
-    .input-icon {
-      font-size: 15px;
-    }
   }
 }
 </style>

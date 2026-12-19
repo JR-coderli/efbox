@@ -1725,7 +1725,7 @@ function renderTimelineChart() {
 .content-card {
   background: #fff;
   border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
 
@@ -1784,7 +1784,7 @@ function renderTimelineChart() {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   transition: background-color 0.2s;
 
   &:disabled {
@@ -1957,7 +1957,7 @@ function renderTimelineChart() {
 
 :deep(.google-table) {
   border: none;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 
   // border=true 仅为启用列宽拖动（EP 的拖动逻辑 gated 在 props.border 上）；
   // 视觉上维持无边框谷歌风格：去掉 EP 外框与最右竖线
@@ -2082,7 +2082,7 @@ function renderTimelineChart() {
 
 // 金额列用等宽数字字体（tabular figures），数字对齐、便于比较金额
 :deep(.google-table td.col-money .cell) {
-  font-family: 'Roboto Mono', 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2479,7 +2479,7 @@ function renderTimelineChart() {
   }
 
   .recent-code-value {
-    font-family: 'Roboto Mono', 'Consolas', monospace;
+    font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
     font-size: 12px;
     color: #202124;
   }

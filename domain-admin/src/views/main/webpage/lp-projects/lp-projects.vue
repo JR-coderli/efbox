@@ -678,7 +678,7 @@ watch(viewMode, () => {
 
       .item-path {
         font-size: 14px;
-        font-family: 'Roboto Mono', monospace;
+        font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
         color: #202124;
         flex: 1;
         font-weight: 400;

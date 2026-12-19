@@ -1978,7 +1978,7 @@ onUnmounted(() => {
   padding: 5px 15px;
   // max-width: 1400px;
   margin: 0 auto;
-  font-family: 'Inter', 'SF Pro Display', -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   color: #202124;
@@ -2338,7 +2338,7 @@ onUnmounted(() => {
 
   .rule-condition {
     color: @gray-700;
-    font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   }
 }
 
@@ -2591,7 +2591,7 @@ onUnmounted(() => {
   border-top: 1px solid @gray-100;
   font-size: 12px;
   color: @gray-600;
-  font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   line-height: 1.4;
 }
 
@@ -2839,7 +2839,7 @@ onUnmounted(() => {
     border-radius: 8px;
     font-size: 12px;
     color: @gray-700;
-    font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
     line-height: 1.5;
   }
 
@@ -3660,7 +3660,7 @@ onUnmounted(() => {
 }
 
 .text-mono {
-  font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
   font-size: 12px;
 }
 
@@ -3731,7 +3731,7 @@ onUnmounted(() => {
 .rule-condition {
   font-size: 12px;
   color: @gray-700;
-  font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
 }
 
 .arrow-icon {
@@ -4005,7 +4005,7 @@ onUnmounted(() => {
   }
 
   .running-logs-list {
-    font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
     font-size: 12px;
     line-height: 1.6;
   }

@@ -1141,7 +1141,7 @@ onUnmounted(() => {
 .content-card {
   background: #fff;
   border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
 
@@ -1201,7 +1201,7 @@ onUnmounted(() => {
   font-size: 13px;
   color: #202124;
   cursor: pointer;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   transition: all 0.2s;
   min-width: 150px;
 
@@ -1264,7 +1264,7 @@ onUnmounted(() => {
   font-size: 13px;
   color: #3c4043;
   cursor: pointer;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   transition: all 0.15s;
 
   &:hover {
@@ -1300,7 +1300,7 @@ onUnmounted(() => {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   transition: background-color 0.2s;
 
   &:disabled {
@@ -1516,7 +1516,7 @@ onUnmounted(() => {
 .nested-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   font-size: 13px;
 
   thead {
@@ -1879,7 +1879,7 @@ onUnmounted(() => {
 .datapanel-dim-popover.el-popper {
   padding: 0 !important;
   border-radius: 8px;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 }
 
 .datapanel-dim-popover .dimension-picker-panel {
@@ -1963,7 +1963,7 @@ onUnmounted(() => {
 .datapanel-range-popover.el-popper {
   padding: 0 !important;
   border-radius: 12px;
-  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   background: #ffffff; /* 白底 */
   overflow: visible; /* 弹层自身不裁剪日历 */
 }

@@ -530,7 +530,7 @@ defineExpose({
 
 .content-card {
   background: #fff;
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid #e8eaed;
 }

@@ -375,8 +375,8 @@ function goTab(tab) {
 }
 .content-card {
   background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   padding: 12px 16px 20px;
 }
 .filter-section {
