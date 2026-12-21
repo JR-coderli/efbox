@@ -147,7 +147,7 @@ onUnmounted(() => {
 
     .el-main {
 
-      background-color: #fafafa;
+      background-color: #fff; /* 内容区白底(右侧是重点), 侧栏浅灰 */
 
 
       overflow-x: hidden;

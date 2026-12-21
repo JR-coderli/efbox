@@ -216,26 +216,12 @@ function activeSubIndex(item) {
   if (idx === -1) return null
   const count = item.children.length
   // 几何: 容器 padding-top=4px, 行高 36px。行 i(0-based) 顶缘 = 4 + i*36。
-  // 贴边语义(2026-11-20 用户拍板): 首项→蓝段贴竖线顶(只收底边6px);
-  // 末项→贴底(只收顶边6px); 仅一项→沾满整条竖线; 中间项→上下各收6px居中段。
+  // 2026-12-21 用户拍板: 蓝段统一 18px 高, 始终垂直居中所选二级菜单那一行(top = 行顶 + 9),
+  // 不再区分首项贴顶/末项贴底/仅一项沾满(2026-11-20 的贴边规则作废)。
   // 直接算好 --seg-top/--seg-h 传入(CSS 属性选择器匹配不了 Vue 的行内变量格式, 已弃)。
   const rowTop = 4 + idx * 36
-  let segTop, segH
-  if (count === 1) {
-    segTop = '4px'
-    segH = `calc(100% - 16px)` // 4px 顶 + 12px 底 padding, 沾满整条竖线
-  } else if (idx === 0) {
-    segTop = '4px'
-    segH = '30px'
-  } else if (idx === count - 1) {
-    // 贴底: 蓝段底缘须贴到竖线末端(= 末行内容底缘 4+count*36)。
-    // top = 底缘-30 → rowTop+6; 顶边收 6px 底边贴死(此前写成 rowTop 差了 6px 没贴到底)
-    segTop = `${rowTop + 6}px`
-    segH = '30px'
-  } else {
-    segTop = `${rowTop + 6}px`
-    segH = '24px'
-  }
+  const segTop = `${rowTop + 9}px`
+  const segH = '18px'
   return { '--ai': idx + 1, '--ac': count, '--seg-top': segTop, '--seg-h': segH, '--ai-show': 'visible' }
 }
 
@@ -303,7 +289,7 @@ watch(currentRouteId, (newVal) => {
    版式参考 Attu: logo 行与顶栏等高、折叠按钮在 logo 行右侧、底部版本/开关区。 */
 .main-menu {
   height: 100%;
-  background-color: #fff;
+  background-color: var(--app-bg-sidebar); /* 浅灰, 让右侧白色内容区成为视觉重点 */
   border-right: 1px solid #e8eaed;
   display: flex;
   flex-direction: column;
@@ -635,7 +621,7 @@ watch(currentRouteId, (newVal) => {
     background: #e5e7eb;
   }
 
-  /* 选中段(蓝): 与选中行同高同位(top=4px 容器padding + 序号×行高36px, height=36px 行高),
+    /* 选中段(蓝): 垂直居中所选行(18px 高),
      和 ::before 同轴同口径; 变量绑在 .submenu 容器行内 style(activeSubIndex);
      无选中时 --ai-show 缺省 hidden 不显示 */
   &::after {
@@ -647,9 +633,9 @@ watch(currentRouteId, (newVal) => {
     border-radius: 2px;
     background: #1a73e8;
     visibility: var(--ai-show, hidden);
-    /* 位置/高度: activeSubIndex 直接算好(贴顶/贴底/沾满/居中四形态), 行内变量传入 */
-    top: var(--seg-top, calc(4px + (var(--ai, 1) - 1) * 36px + 6px));
-    height: var(--seg-h, 24px);
+    /* 位置/高度: activeSubIndex 直接算好 —— 18px 高、垂直居中所选行(行顶 + 9px), 首末项也一样 */
+    top: var(--seg-top, calc(4px + (var(--ai, 1) - 1) * 36px + 9px));
+    height: var(--seg-h, 18px);
     /* 切换选中项时蓝段平滑滑动: --ai 变化 → calc(插值) → top 过渡(同组内上下移动有动画;
        跨组时 --ai-show 先 hidden(位移无意义), 出现时淡入 */
     transition: top 0.25s cubic-bezier(0.4, 0, 0.2, 1), height 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.25s;
