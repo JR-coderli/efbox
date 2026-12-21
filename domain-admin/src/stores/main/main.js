@@ -11,7 +11,8 @@ const useMainStore = defineStore('main', {
     entireMenus: [],
     customersList: [],
 
-    isHeaderVisible: localCache.getCache(HEADER_VISIBLE_KEY) ?? true
+    // 默认收起顶栏(用户 2026-12-21); 用户在侧栏底部切过后以本地缓存为准
+    isHeaderVisible: localCache.getCache(HEADER_VISIBLE_KEY) ?? false
   }),
   actions: {
     async fetchEntireDataAction() {

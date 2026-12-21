@@ -21,7 +21,8 @@
         />
       </el-aside>
       <el-container>
-        <el-header v-show="isHeaderVisible" height="56px">
+        <!-- 移动端强制显示: 打开侧栏抽屉的按钮在顶栏里, 顶栏收起就没入口了 -->
+        <el-header v-show="isHeaderVisible || isMobile" height="56px">
           <main-header :is-fold="isFold" :is-mobile="isMobile" @fold-change="handleFoleChange" />
         </el-header>
         <el-main><router-view /></el-main>

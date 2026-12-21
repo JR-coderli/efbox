@@ -285,8 +285,8 @@ watch(currentRouteId, (newVal) => {
 </script>
 
 <style lang="less" scoped>
-/* 侧栏: 浅灰底 #f9f9f9、256px/折叠 64px。选中态 = 比底色深一档的灰胶囊 #e8eaed + 深色加粗字
-   (用户 2026-12-21: 蓝底蓝字不适配灰底; 深色胶囊太抢注意力; 只要"稍微比灰底深一些"),
+/* 侧栏: 浅灰底 #f9f9f9、256px/折叠 64px。选中态 = 浅蓝胶囊 rgb(211,227,245) + 深色加粗字 + 蓝色选中段
+   (用户 2026-12-21 定稿: 蓝底蓝字不适配灰底、白胶囊黑字难看、深灰胶囊太突兀、纯灰胶囊不够辨识),
    版式参考 Attu: logo 行与顶栏等高、折叠按钮在 logo 行右侧、底部版本/开关区。 */
 .main-menu {
   height: 100%;
@@ -428,15 +428,14 @@ watch(currentRouteId, (newVal) => {
   }
 
   &.is-active {
-    background-color: #e8eaed;
+    background-color: #d3e3f5;
 
     .menu-icon {
       color: #202124;
     }
 
     .menu-label {
-      color: #202124;
-      font-weight: 600;
+      color: #202124; /* 选中不加粗(用户 2026-12-21) */
     }
   }
 }
@@ -521,7 +520,7 @@ watch(currentRouteId, (newVal) => {
 
   /* 选中的分组在折叠态要保持深灰, hover 时不被上面的灰色 hover 盖掉 */
   .menu-item-wrapper:hover .menu-item.is-active {
-    background-color: #dadce0;
+    background-color: #c2d7f0; /* 选中项 hover: 比胶囊再深一档的同色系 */
 
     .menu-icon {
       color: #202124;
@@ -575,11 +574,10 @@ watch(currentRouteId, (newVal) => {
   }
 
   &.is-active {
-    background-color: #e8eaed;
+    background-color: #d3e3f5;
 
     .submenu-popup-label {
       color: #202124;
-      font-weight: 600;
     }
   }
 }
@@ -637,11 +635,11 @@ watch(currentRouteId, (newVal) => {
   &::after {
     content: '';
     position: absolute;
-    /* 宽 3px 居中骑在浅灰竖线(2px@left:30~32px)上, 左右各超出 0.5px */
-    left: 29.5px;
-    width: 3px;
+    /* 宽 4px 居中骑在浅灰竖线(2px@left:30~32px, 中轴 31px)上: left 29 ~ 33, 左右各超出 1px */
+    left: 29px;
+    width: 4px;
     border-radius: 2px;
-    background: #5f6368;
+    background: #005edc; /* 用户指定 */
     visibility: var(--ai-show, hidden);
     /* 位置/高度: activeSubIndex 直接算好 —— 18px 高、垂直居中所选行(行顶 + 9px), 首末项也一样 */
     top: var(--seg-top, calc(4px + (var(--ai, 1) - 1) * 36px + 9px));
@@ -668,11 +666,10 @@ watch(currentRouteId, (newVal) => {
     }
 
     &.is-active {
-      background-color: #e8eaed;
+      background-color: #d3e3f5;
 
       .submenu-label {
         color: #202124;
-        font-weight: 600;
       }
     }
 
