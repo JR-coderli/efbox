@@ -99,7 +99,7 @@ async function handleLoginBtnClick() {
     font-size: 26px;
     font-weight: 600;
     letter-spacing: -0.01em;
-    color: #3b82f6;
+    // color: #3b82f6;
     line-height: 1;
   }
 }

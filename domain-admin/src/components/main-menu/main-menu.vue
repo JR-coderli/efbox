@@ -285,7 +285,8 @@ watch(currentRouteId, (newVal) => {
 </script>
 
 <style lang="less" scoped>
-/* 侧栏: 白底、256px/折叠 64px。配色沿用原样(选中 #e8f0fe 底 + #1a73e8 字),
+/* 侧栏: 浅灰底 #f9f9f9、256px/折叠 64px。选中态 = 比底色深一档的灰胶囊 #e8eaed + 深色加粗字
+   (用户 2026-12-21: 蓝底蓝字不适配灰底; 深色胶囊太抢注意力; 只要"稍微比灰底深一些"),
    版式参考 Attu: logo 行与顶栏等高、折叠按钮在 logo 行右侧、底部版本/开关区。 */
 .main-menu {
   height: 100%;
@@ -427,15 +428,15 @@ watch(currentRouteId, (newVal) => {
   }
 
   &.is-active {
-    background-color: #e8f0fe;
+    background-color: #e8eaed;
 
     .menu-icon {
-      color: #1a73e8;
+      color: #202124;
     }
 
     .menu-label {
-      color: #1a73e8;
-      font-weight: 500;
+      color: #202124;
+      font-weight: 600;
     }
   }
 }
@@ -511,10 +512,19 @@ watch(currentRouteId, (newVal) => {
 
 
   .menu-item-wrapper:hover .menu-item {
-    background-color: #e8f0fe;
+    background-color: #eceef2;
 
     .menu-icon {
-      color: #1a73e8;
+      color: #202124;
+    }
+  }
+
+  /* 选中的分组在折叠态要保持深灰, hover 时不被上面的灰色 hover 盖掉 */
+  .menu-item-wrapper:hover .menu-item.is-active {
+    background-color: #dadce0;
+
+    .menu-icon {
+      color: #202124;
     }
   }
 }
@@ -565,11 +575,11 @@ watch(currentRouteId, (newVal) => {
   }
 
   &.is-active {
-    background-color: #e8f0fe;
+    background-color: #e8eaed;
 
     .submenu-popup-label {
-      color: #1a73e8;
-      font-weight: 500;
+      color: #202124;
+      font-weight: 600;
     }
   }
 }
@@ -631,7 +641,7 @@ watch(currentRouteId, (newVal) => {
     left: 29.5px;
     width: 3px;
     border-radius: 2px;
-    background: #1a73e8;
+    background: #5f6368;
     visibility: var(--ai-show, hidden);
     /* 位置/高度: activeSubIndex 直接算好 —— 18px 高、垂直居中所选行(行顶 + 9px), 首末项也一样 */
     top: var(--seg-top, calc(4px + (var(--ai, 1) - 1) * 36px + 9px));
@@ -658,11 +668,11 @@ watch(currentRouteId, (newVal) => {
     }
 
     &.is-active {
-      background-color: #e8f0fe;
+      background-color: #e8eaed;
 
       .submenu-label {
-        color: #1a73e8;
-        font-weight: 500;
+        color: #202124;
+        font-weight: 600;
       }
     }
 
@@ -684,16 +694,16 @@ watch(currentRouteId, (newVal) => {
 
 :deep(.sortable-ghost) {
   opacity: 0.4;
-  background: #e8f0fe;
+  background: #eceef2;
 }
 
 :deep(.sortable-chosen) {
-  background: #e8f0fe;
+  background: #eceef2;
 }
 
 :deep(.sortable-drag) {
   opacity: 0.8;
-  background: #e8f0fe;
+  background: #eceef2;
 }
 
 
