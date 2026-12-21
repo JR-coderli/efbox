@@ -141,6 +141,10 @@ onUnmounted(() => {
       }
     }
 
+    .el-header {
+      padding: 0; /* 顶栏左右不留白: 左紧贴侧栏、右紧贴屏幕边缘(Element 默认是 0 20px) */
+    }
+
     .el-main {
 
       background-color: #fafafa;
@@ -168,7 +172,7 @@ onUnmounted(() => {
       }
 
       .el-header {
-        padding: 0 12px;
+        padding: 0;
       }
 
       .el-main {
@@ -183,7 +187,7 @@ onUnmounted(() => {
   .main {
     .main-content {
       .el-header {
-        padding: 0 8px;
+        padding: 0;
       }
 
       .el-main {

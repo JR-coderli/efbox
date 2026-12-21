@@ -3,7 +3,7 @@
     <!-- 1、操作的小图标 -->
     <div class="operation">
       <!-- 爬虫任务通知 -->
-      <el-dropdown trigger="click" @command="handleTaskCommand" :hide-on-click="false" @visible-change="handlePanelVisibleChange">
+      <!-- <el-dropdown trigger="click" @command="handleTaskCommand" :hide-on-click="false" @visible-change="handlePanelVisibleChange">
         <span class="bell-icon" @click="handleBellClick">
           <span v-if="runningTaskCount > 0" class="badge">{{ runningTaskCount > 99 ? '99+' : runningTaskCount }}</span>
           <bell :size="20" :stroke-width="1.75" />
@@ -88,10 +88,10 @@
             </div>
           </el-dropdown-menu>
         </template>
-      </el-dropdown>
-      <span @click="handlePositionClick">
+      </el-dropdown> -->
+      <!-- <span @click="handlePositionClick">
         <el-icon><locate-fixed :size="20" :stroke-width="1.75" /></el-icon>
-      </span>
+      </span> -->
     </div>
 
     <!-- 2、个人信息 -->

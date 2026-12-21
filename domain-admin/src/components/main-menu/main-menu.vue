@@ -10,8 +10,8 @@
         :title="isFold ? '展开侧栏' : '收起侧栏'"
         @click.stop="emit('foldChange', !isFold)"
       >
-        <panel-left-close v-if="!isFold" :size="18" :stroke-width="1.75" />
-        <panel-left-open v-else :size="18" :stroke-width="2" />
+        <panel-left-close v-if="!isFold" :size="16" :stroke-width="1.75" />
+        <panel-left-open v-else :size="20" :stroke-width="2" />
       </button>
     </div>
 
@@ -351,8 +351,8 @@ watch(currentRouteId, (newVal) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -376,11 +376,11 @@ watch(currentRouteId, (newVal) => {
   /* 折叠态的展开按钮: 骑在右边框上的圆形图钉, 放大到 24px 才好点(用户反馈 20px 太小) */
   .fold-toggle {
     position: absolute;
-    right: -12px;
+    right: -14px;
     top: 50%;
     transform: translateY(-50%);
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     background: #fff;
     border: 1px solid #e8eaed;

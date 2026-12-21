@@ -14,7 +14,7 @@
     <div class="content">
       <header-crumb />
       <div class="content-right">
-        <header-recent />
+        <!-- <header-recent /> -->
         <header-info />
       </div>
     </div>
@@ -61,7 +61,9 @@ const emit = defineEmits(['foldChange'])
     justify-content: space-between;
     align-items: center;
     flex: 1;
-    padding: 0 20px;
+    /* 顶栏自身(el-header)不留白, 但里面的元素离左右边缘留一点间距, 紧贴着不好看(用户 2026-12-21) */
+    padding: 0 30px;
+    padding-right: 20px;
     min-width: 0;
 
     .content-right {
