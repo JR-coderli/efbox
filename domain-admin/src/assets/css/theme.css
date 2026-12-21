@@ -20,7 +20,7 @@
   --app-border-strong: #dadce0;
   --app-fill: #f1f3f4;
   --app-bg: #fafafa;
-  --app-bg-sidebar: #f9f9f9; /* 侧栏浅灰(用户指定): 右侧内容区才是注意力重点, 侧栏不要白底 */
+  --app-bg-sidebar: #fafafa; /* 侧栏浅灰(用户指定): 右侧内容区才是注意力重点, 侧栏不要白底 */
   --app-bg-content: #ffffff; /* 内容区白底 */
   --app-bg-card: #ffffff;
   --app-radius-card: 12px;

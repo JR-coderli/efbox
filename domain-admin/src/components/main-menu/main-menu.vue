@@ -63,6 +63,9 @@
               :class="{ 'is-active': currentRouteId === subitem.id }"
               @click="handleItemClick(subitem)"
             >
+              <span class="submenu-icon">
+                <component :is="resolveSubMenuIcon(subitem)" :size="14" :stroke-width="1.75" />
+              </span>
               <span class="submenu-label">{{ subitem.name }}</span>
             </div>
           </div>
@@ -83,6 +86,9 @@
                   :class="{ 'is-active': currentRouteId === subitem.id }"
                   @click="handleItemClick(subitem)"
                 >
+                  <span class="submenu-popup-icon">
+                    <component :is="resolveSubMenuIcon(subitem)" :size="14" :stroke-width="1.75" />
+                  </span>
                   <span class="submenu-popup-label">{{ subitem.name }}</span>
                 </div>
               </div>
@@ -115,7 +121,7 @@ import useLoginStore from '@/stores/login/login'
 import useMainStore from '@/stores/main/main'
 import { useRoute, useRouter } from 'vue-router'
 import { mapPathToMenu } from '@/utils/map-menus'
-import { resolveMenuIcon } from '@/utils/icon-map'
+import { resolveMenuIcon, resolveSubMenuIcon } from '@/utils/icon-map'
 import { APP_VERSION } from '@/global/constants'
 
 
@@ -582,6 +588,20 @@ watch(currentRouteId, (newVal) => {
   }
 }
 
+.submenu-popup-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  margin-right: 8px;
+  color: #9aa0a6;
+  flex-shrink: 0;
+}
+
+.submenu-popup-item.is-active .submenu-popup-icon {
+  color: #202124;
+}
+
 .submenu-popup-label {
   font-size: 14px;
   color: #202124;
@@ -686,6 +706,21 @@ watch(currentRouteId, (newVal) => {
   overflow: hidden;
   text-overflow: ellipsis;
   user-select: none;
+}
+
+/* 二级菜单图标(2026-12-21): 14px 线条图标, 选中时跟文字一起变深色 */
+.submenu .submenu-item .submenu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  margin-right: 8px;
+  color: #9aa0a6;
+  flex-shrink: 0;
+}
+
+.submenu .submenu-item.is-active .submenu-icon {
+  color: #202124;
 }
 
 

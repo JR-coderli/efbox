@@ -10,7 +10,7 @@
         @click="handleClick(item)"
       >
         <span class="recent-icon">
-          <component :is="resolveMenuIcon(item.icon)" :size="14" :stroke-width="1.75" />
+          <component :is="resolveSubMenuIcon(item)" :size="14" :stroke-width="1.75" />
         </span>
         <span class="recent-name">{{ item.name }}</span>
       </div>
@@ -23,7 +23,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import useLoginStore from '@/stores/login/login'
-import { resolveMenuIcon } from '@/utils/icon-map'
+import { resolveSubMenuIcon } from '@/utils/icon-map'
 
 const router = useRouter()
 const route = useRoute()
