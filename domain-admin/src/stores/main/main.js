@@ -3,7 +3,10 @@ import { defineStore } from 'pinia'
 import { postPageListData } from '@/services/main/system/system'
 import { localCache } from '@/utils/cache'
 
-const HEADER_VISIBLE_KEY = 'main/headerVisible'
+// ⚠️ 故意换成新 key(旧的是 main/headerVisible, 2026-12-21 作废): 旧 key 里存过"显示"的用户,
+// 更新后一律按默认隐藏处理; 只有再手动点一次显示, 才会写进新 key、刷新后保持显示
+const HEADER_VISIBLE_KEY = 'main/headerVisible.v2'
+
 
 const useMainStore = defineStore('main', {
   state: () => ({
@@ -11,7 +14,7 @@ const useMainStore = defineStore('main', {
     entireMenus: [],
     customersList: [],
 
-    // 默认收起顶栏(用户 2026-12-21); 用户在侧栏底部切过后以本地缓存为准
+    // 顶栏默认隐藏; 用户点侧栏底部开关显示后记到本地缓存(新 key), 刷新后保持显示(用户 2026-12-21)
     isHeaderVisible: localCache.getCache(HEADER_VISIBLE_KEY) ?? false
   }),
   actions: {

@@ -4,7 +4,7 @@ import router from '@/router'
 import { accountLoginRequest, getUserInfoById, getUserMenusByRoleId, accountRegisterRequest } from '@/services/login/login'
 import { localCache } from '@/utils/cache'
 import { ElMessage } from 'element-plus'
-import { mapMenusToPermissions, mapMenusToRoutes, resetFirstMenu } from '@/utils/map-menus'
+import { firstMenu, mapMenusToPermissions, mapMenusToRoutes, resetFirstMenu } from '@/utils/map-menus'
 import useMainStore from '../main/main'
 
 
@@ -121,13 +121,23 @@ const useLoginStore = defineStore('login', {
 
 
 
+      // 首屏 chunk 预热: 登录后要跳的第一个页面的组件是懒加载(import()), 跨境链路上几百 KB 要下好几秒。
+      // 先手动调一次它的加载函数, 让下载和下面路由守卫/重定向的准备并行, router.push 里的 import 会复用同一个模块请求
+      const firstRecord = router.getRoutes().find((r) => r.path === firstMenu?.url)
+      const firstLoader = firstRecord?.components?.default
+      if (typeof firstLoader === 'function') firstLoader().catch(() => {})
+
+      // 等导航真正完成(含首屏组件下载 + 守卫)再结束登录流程:
+      // 此前 push 不 await, 登录按钮的加载态在接口返回时就结束, 而首屏 chunk 还在下载,
+      // 表现为"转一会 → 动画消失 → 页面没反应 → 过几秒才跳转"(用户 2026-12-21 反馈)
+      await router.push('/main')
+
       ElMessage({
         message: '登录成功',
         type: 'success',
         duration: 1300,
         showClose: true
       })
-      router.push('/main')
     },
 
 
