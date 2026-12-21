@@ -1,6 +1,6 @@
 <template>
   <div class="tabs-page">
-    <!-- 顶部 Tab 菜单栏（分段式：灰底容器 + 白色激活胶囊，选中字沿用蓝色）。
+    <!-- 顶部 Tab 菜单栏（白底卡片 + 等宽分栏 + 竖分隔线，选中蓝字 + 底部蓝色指示条）。
          页面入口由「媒体点击」菜单项控制，进到页面后三个 Tab 人人都可用 -->
     <div class="tab-bar">
       <div
@@ -91,43 +91,58 @@ watch(
   min-height: 100%;
 }
 
-/* 分段式 tab(参考 Attu): 灰底容器 + 白色激活胶囊; 选中文字沿用项目主蓝 */
+/* Tab 栏(按设计图): 白底卡片 + 等宽分栏 + 1px 竖分隔线;
+   选中 = 蓝字(500) + 贴底的 3px 蓝色指示条 */
 .tab-bar {
   display: flex;
-  gap: 4px;
   margin: 8px 8px 0;
-  padding: 4px;
-  background: #f1f3f4;
+  background: #fff;
+  border: 1px solid #e8eaed;
   border-radius: 12px;
+  overflow: hidden; /* 让贴底的指示条跟着圆角裁切 */
 }
 
 .tab-item {
   position: relative;
   flex: 1;
-  height: 40px;
-  line-height: 40px;
+  height: 48px;
+  line-height: 48px;
   text-align: center;
   font-size: 14px;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   color: #5f6368;
-  background: transparent;
-  border-radius: 8px;
   cursor: pointer;
   user-select: none;
-  transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
+  transition: color 0.2s, background-color 0.2s;
+
+  &:not(:last-child) {
+    border-right: 1px solid #e8eaed;
+  }
 
   &:hover {
     color: #202124;
+    background-color: #f8f9fa;
   }
 
   &.is-active {
     color: #1a73e8;
-    font-weight: 600;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    font-weight: 500;
+    background-color: transparent;
+
+    /* 底部指示条: 占满本格宽度, 左右到分隔线为止 */
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: #1a73e8;
+    }
 
     &:hover {
       color: #1a73e8;
+      background-color: transparent;
     }
   }
 }

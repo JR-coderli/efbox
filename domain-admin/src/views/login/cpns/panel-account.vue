@@ -81,27 +81,36 @@ const accountRules = {
 const formRef = ref()
 const loginStore = useLoginStore()
 
+// 返回 Promise: 登录按钮的加载态要等整个登录流程结束才恢复。
+// 此前 validate 的回调是 async 但没被 await, loginAction 瞬间返回 → 按钮"登录中"只闪一下就复原,
+// 跨境链路上接口要 1~2s, 看起来就像点了没反应。
 function loginAction(isRemPwd) {
-  formRef.value?.validate(async (valid) => {
-    if (valid) {
-      const name = account.name
-      const password = account.password
-
+  return new Promise((resolve) => {
+    formRef.value?.validate(async (valid) => {
       try {
-        await loginStore.loginAccountAction({ name, password })
-        if (isRemPwd) {
-          localCache.setCache('name', account.name)
-          localCache.setCache('password', account.password)
-        } else {
-          localCache.removeCache('name')
-          localCache.removeCache('password')
+        if (!valid) {
+          ElMessage.error('帐号或密码不符合规则')
+          return
         }
-      } catch (error) {
-        ElMessage.error('登录失败，请重试')
+        const name = account.name
+        const password = account.password
+
+        try {
+          await loginStore.loginAccountAction({ name, password })
+          if (isRemPwd) {
+            localCache.setCache('name', account.name)
+            localCache.setCache('password', account.password)
+          } else {
+            localCache.removeCache('name')
+            localCache.removeCache('password')
+          }
+        } catch (error) {
+          ElMessage.error('登录失败，请重试')
+        }
+      } finally {
+        resolve()
       }
-    } else {
-      ElMessage.error('帐号或密码不符合规则')
-    }
+    })
   })
 }
 

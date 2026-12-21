@@ -11,7 +11,7 @@
         @click.stop="emit('foldChange', !isFold)"
       >
         <panel-left-close v-if="!isFold" :size="18" :stroke-width="1.75" />
-        <panel-left-open v-else :size="16" :stroke-width="1.75" />
+        <panel-left-open v-else :size="18" :stroke-width="2" />
       </button>
     </div>
 
@@ -373,13 +373,14 @@ watch(currentRouteId, (newVal) => {
     padding: 0;
   }
 
+  /* 折叠态的展开按钮: 骑在右边框上的圆形图钉, 放大到 24px 才好点(用户反馈 20px 太小) */
   .fold-toggle {
     position: absolute;
-    right: -10px;
+    right: -12px;
     top: 50%;
     transform: translateY(-50%);
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     background: #fff;
     border: 1px solid #e8eaed;

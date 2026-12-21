@@ -119,7 +119,9 @@ onUnmounted(() => {
     .main-aside {
       overflow: visible;
       background-color: transparent;
-      transition: width 0.3s ease; /* 与 main-menu 自身的 width 过渡同步, 折叠时 aside 跟着收 */
+      /* 不要给 aside 加 width 过渡: 宽度逐帧变化会让右侧整页(大表格/图表)每帧重排, 折叠时明显卡顿。
+         布局宽度直接一步切到终态(只重排一次), 收展动画交给 main-menu 自己在 aside 内部做。 */
+      transition: none;
       z-index: 100;
 
 

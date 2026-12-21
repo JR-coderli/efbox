@@ -715,7 +715,10 @@ function onHeaderMouseDown(e) {
     if (tableEl) tableEl.classList.remove('is-col-resizing')
     // 清掉 DOM 内联宽, 交还给 el-table 的 :width 响应式驱动(否则与下次响应式布局打架)
     for (const cell of cells) cell.style.width = ''
-    if (lastW) col.width = lastW // 松手才写一次响应式, el-table 做一次正式重排
+    if (lastW) {
+      col.width = lastW // 松手才写一次响应式, el-table 做一次正式重排
+      col.widthTouched = true // 用户主动拖过: 只有这种列的宽度才随设置存库
+    }
     persistColumns() // 松手即存列宽(2026-12-04): 刷新/重登后沿用, 不再重置回默认宽
   }
   document.addEventListener('mousemove', onMove)
@@ -972,7 +975,9 @@ function filterByFunnelStep(step) {
 // 新增列自动按默认值补进（可见）、删除的列自动剔除，用户不用重置
 // defaultHidden: true → 该列默认隐藏（可在齿轮面板里手动勾开）
 const DEFAULT_COLUMNS = [
-  { key: 'id', label: 'ID', type: 'plain', prop: 'id', width: 80, align: 'center' },
+  // 110: ID 已到 8 位(10958200), 80 时会折成两行; 留出 9 位余量。
+  // legacyWidths: 旧默认宽 80 —— 老设置记录把所有列宽都原样存了库, 等于旧默认值的视为"没拖过", 回落到新默认
+  { key: 'id', label: 'ID', type: 'plain', prop: 'id', width: 110, align: 'center', legacyWidths: [80] },
   { key: 'created_at', label: '创建时间', type: 'time', prop: 'created_at', width: 200 },
   { key: 'ip', label: 'ip', type: 'filter', prop: 'ip_address', filterKey: 'ip_address', minWidth: 140, overflow: true, defaultHidden: true, dupGroup: true },
   // 浏览器语言(2026-12-03, docs/56): 主语言小写(zh/en/...), 表头可精确筛选(后端 language 参数大小写不敏感); 悬浮显示原始 Accept-Language
@@ -1045,10 +1050,23 @@ function mergeColumns(saved) {
   for (const item of saved || []) {
     const def = defByKey.get(item.key)
     if (!def) continue // 代码里已删除的列
-    // width(2026-12-04): 用户拖拽过的列宽随设置存库; 只接受正整数, 非法/缺省回落代码默认宽
+    // width(2026-12-04 起): 用户拖拽过的列宽随设置存库; 只接受 ≥60 的整数, 非法/缺省回落代码默认宽。
+    // 2026-12-21 起只有 widthTouched=true(用户拖过)的列才存宽度, 这样代码里的默认宽度改了能直接生效
+    // (此前所有列宽都被原样存库, ID 列默认 80→110 用户根本看不到变化)。
+    // 兼容老记录(没有 widthTouched 字段、所有列都带 width): 宽度等于该列旧默认值(def.legacyWidths)的
+    // 视为"只是被冻结的默认值", 其余当作用户拖过的保留。
     const savedWidth = Number(item.width)
-    const width = Number.isFinite(savedWidth) && savedWidth >= 60 ? Math.round(savedWidth) : def.width
-    merged.push({ ...def, width, visible: item.visible !== false })
+    const validWidth = Number.isFinite(savedWidth) && savedWidth >= 60 ? Math.round(savedWidth) : null
+    const legacyDefaults = Array.isArray(def.legacyWidths) ? def.legacyWidths : []
+    const userSetWidth =
+      validWidth !== null &&
+      (item.widthTouched === true || (!('widthTouched' in item) && !legacyDefaults.includes(validWidth)))
+    merged.push({
+      ...def,
+      width: userSetWidth ? validWidth : def.width,
+      widthTouched: userSetWidth,
+      visible: item.visible !== false
+    })
     seen.add(def.key)
   }
   for (const def of defaults) {
@@ -1064,7 +1082,12 @@ function persistColumns() {
   systemStore
     .saveUiColumnSettingsAction(
       COLUMN_SETTINGS_PAGE_KEY,
-      columns.value.map((c) => ({ key: c.key, visible: c.visible !== false, width: c.width }))
+      columns.value.map((c) => ({
+        key: c.key,
+        visible: c.visible !== false,
+        widthTouched: c.widthTouched === true,
+        width: c.widthTouched ? c.width : undefined // 没拖过的不存, 让代码默认宽度始终生效
+      }))
     )
     .catch(() => {})
 }

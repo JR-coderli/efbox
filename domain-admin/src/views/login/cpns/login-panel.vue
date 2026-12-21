@@ -14,9 +14,10 @@
         <a href="javascript:;" class="forgot-link">忘记密码?</a>
       </div>
 
-      <button class="login-btn" @click="handleLoginBtnClick" :disabled="isLoading">
-        <span v-if="!isLoading">登录</span>
-        <span v-else>登录中...</span>
+      <!-- 点击后按钮立刻转圈 + "登录中...": 登录接口在跨境链路上可能要 1~2s, 没有动画会像没反应 -->
+      <button class="login-btn" :class="{ 'is-loading': isLoading }" @click="handleLoginBtnClick" :disabled="isLoading">
+        <loader-circle v-if="isLoading" class="btn-spin" :size="18" :stroke-width="2.5" />
+        <span>{{ isLoading ? '登录中...' : '登录' }}</span>
       </button>
 
       <label class="remember">
@@ -29,6 +30,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
+import { LoaderCircle } from 'lucide-vue-next'
 import PanelAccount from './panel-account.vue'
 import { localCache } from '@/utils/cache'
 
@@ -91,12 +93,13 @@ async function handleLoginBtnClick() {
     object-fit: contain;
   }
 
+  /* 与侧栏品牌行一致: 用蓝色、600, 不用加粗黑字 */
   .brand-name {
     margin: 0;
     font-size: 26px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.01em;
-    color: #1f2937;
+    color: #3b82f6;
     line-height: 1;
   }
 }
@@ -117,7 +120,10 @@ async function handleLoginBtnClick() {
 }
 
 .login-btn {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   height: 44px;
   margin-top: 24px;
@@ -139,9 +145,20 @@ async function handleLoginBtnClick() {
     background: #1d4ed8;
   }
 
+  /* 加载中: 保持实心蓝底 + 转圈, 不要变灰(变灰像"按钮坏了"而不是"在处理") */
+  &.is-loading,
   &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+    cursor: progress;
+  }
+
+  .btn-spin {
+    animation: btn-spin 0.8s linear infinite;
+  }
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
