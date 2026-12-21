@@ -110,15 +110,15 @@
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item @click="handleExitClick">
-              <el-icon><log-out :size="16" /></el-icon>
+              <el-icon class="menu-icon"><circle-close /></el-icon>
               <span>退出系统</span>
             </el-dropdown-item>
             <el-dropdown-item divided @click="handleProfileClick">
-              <el-icon><info :size="16" /></el-icon>
+              <el-icon class="menu-icon"><info-filled /></el-icon>
               <span>个人信息</span>
             </el-dropdown-item>
             <el-dropdown-item>
-              <el-icon><lock-open :size="16" /></el-icon>
+              <el-icon class="menu-icon"><unlock /></el-icon>
               <span>修改密码</span>
             </el-dropdown-item>
           </el-dropdown-menu>
@@ -146,9 +146,6 @@ import CrawlerTaskDialog from '@/views/main/webpage/landingpage/c-cpns/CrawlerDi
 import {
   Bell,
   LocateFixed,
-  LogOut,
-  Info,
-  LockOpen,
   LoaderCircle,
   FileText,
   Eye,
@@ -552,9 +549,11 @@ const avatar_url = computed(() => {
       background-color: #f1f3f4;
     }
 
+    /* 下拉菜单图标(设计图): 18px 深色 Material 风格 */
     .el-icon {
       margin-right: 12px;
-      color: #5f6368;
+      font-size: 18px;
+      color: #202124;
     }
   }
 }

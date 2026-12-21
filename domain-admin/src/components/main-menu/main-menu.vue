@@ -329,7 +329,7 @@ watch(currentRouteId, (newVal) => {
     flex: 1;
     margin-left: 10px;
     font-size: 17px;
-    font-weight: 600;
+    font-weight: normal;
     letter-spacing: -0.01em;
     color: #202124;
     white-space: nowrap;
