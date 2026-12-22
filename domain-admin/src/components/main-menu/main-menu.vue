@@ -10,7 +10,7 @@
         class="pin-toggle"
         :class="{ 'is-on': isPinned }"
         type="button"
-        :title="isPinned ? '取消固定侧栏(点内容区会自动收起)' : '固定侧栏(点内容区不再自动收起)'"
+        :title="isPinned ? '取消固定侧栏' : '固定侧栏'"
         @click.stop="emit('pinChange')"
       >
         <pin :size="16" :stroke-width="1.75" :fill="isPinned ? 'currentColor' : 'none'" />
