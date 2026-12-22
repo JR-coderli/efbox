@@ -318,7 +318,7 @@ watch(currentRouteId, (newVal) => {
   display: flex;
   flex-direction: column;
   transition: width 0.3s ease;
-  width: 256px;
+  width: 225px; /* 用户 2026-12-22 指定 */
 
   &.is-fold {
     width: 64px;
@@ -677,7 +677,7 @@ watch(currentRouteId, (newVal) => {
      .submenu 自身的 ::after 按序号定位画蓝色段——不借子项定位, padding/margin 随便改都不影响。
      行高 36px: 第 i 段 top = 22px(竖线顶) + (i-1)*36px, 高 36px。 */
   position: relative;
-  padding: 4px 0 12px 48px;
+  padding: 4px 0 12px 40px;
 
   /* 浅灰长竖线: 顶=首行顶(4px padding), 底=末行底(到 12px padding 内缘)——
      完整盖住整组二级菜单(此前按"中心到中心"裁剪显得短了半截) */

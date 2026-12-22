@@ -11,7 +11,7 @@
       <!-- 侧边栏：移动端使用抽屉模式，桌面端使用固定模式 -->
       <el-aside
         :class="['main-aside', { 'is-mobile': isMobile, 'is-open': !isFold }]"
-        :width="isFold ? '64px' : '256px'"
+        :width="isFold ? '64px' : '225px'"
       >
         <main-menu
           :is-fold="isFold"
