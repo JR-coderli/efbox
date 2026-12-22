@@ -82,7 +82,7 @@ function buildAlertText(alerts) {
     sections.push(`【无法访问】${inaccessibleList.length} 个:\n${inaccessibleList.map(line).join('\n')}`)
   }
 
-  return `【网页监控】异常告警 ${time}\n检测到 ${alerts.length} 个异常域名:\n${sections.join('\n\n')}\n请尽快处理`
+  return `【网页监控】异常告警 ${time}\n检测到 ${alerts.length} 个异常域名:\n${sections.join('\n\n')}\n`
 }
 
 
