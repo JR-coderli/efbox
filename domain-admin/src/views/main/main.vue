@@ -15,9 +15,11 @@
       >
         <main-menu
           :is-fold="isFold"
+          :is-pinned="isPinned"
           :is-mobile-open="isMobile && !isFold"
           @menu-item-click="handleMenuItemClick"
           @fold-change="handleFoleChange"
+          @pin-change="handlePinChange"
         />
       </el-aside>
       <el-container>
@@ -25,7 +27,8 @@
         <el-header v-show="isHeaderVisible || isMobile" height="56px">
           <main-header :is-fold="isFold" :is-mobile="isMobile" @fold-change="handleFoleChange" />
         </el-header>
-        <el-main><router-view /></el-main>
+        <!-- 未固定侧栏时, 点内容区任意位置自动收起侧栏(用户 2026-12-21) -->
+        <el-main @click="handleMainClick"><router-view /></el-main>
       </el-container>
     </el-container>
   </div>
@@ -45,10 +48,13 @@ const isHeaderVisible = computed(() => mainStore.isHeaderVisible)
 
 
 const SIDEBAR_FOLD_KEY = 'main/sidebarFold'
+// 侧栏固定(图钉): 默认不固定; 固定后点内容区不再自动收起。记到本地缓存, 刷新后保持
+const SIDEBAR_PINNED_KEY = 'main/sidebarPinned'
 
 
 
 const isFold = ref(localCache.getCache(SIDEBAR_FOLD_KEY) ?? false)
+const isPinned = ref(localCache.getCache(SIDEBAR_PINNED_KEY) ?? false)
 const isMobile = ref(false)
 
 
@@ -58,6 +64,18 @@ function checkMobile() {
   if (isMobile.value && !isFold.value) {
     isFold.value = true
   }
+}
+
+function handlePinChange() {
+  isPinned.value = !isPinned.value
+  localCache.setCache(SIDEBAR_PINNED_KEY, isPinned.value)
+}
+
+// 未固定 + 侧栏展开 + 非移动端 时, 点内容区任意位置 → 收起侧栏。
+// 移动端抽屉有自己的关闭逻辑(菜单项/遮罩), 不走这里; 弹窗等挂到 body 的元素不在 .el-main 内, 不会触发
+function handleMainClick() {
+  if (isPinned.value || isFold.value || isMobile.value) return
+  handleFoleChange(true)
 }
 
 function handleFoleChange(flag) {

@@ -4,6 +4,17 @@
     <div class="logo">
       <img class="logo-mark" src="@/assets/img/full-screen-loading.gif" alt="" />
       <h2 v-show="!isFold" class="logo-title">EFBox</h2>
+      <!-- 图钉: 固定侧栏。默认不固定(点内容区会自动收起); 固定后内容区交互不收起(折叠态下不显示) -->
+      <button
+        v-show="!isFold"
+        class="pin-toggle"
+        :class="{ 'is-on': isPinned }"
+        type="button"
+        :title="isPinned ? '取消固定侧栏(点内容区会自动收起)' : '固定侧栏(点内容区不再自动收起)'"
+        @click.stop="emit('pinChange')"
+      >
+        <pin :size="16" :stroke-width="1.75" :fill="isPinned ? 'currentColor' : 'none'" />
+      </button>
       <button
         class="fold-toggle"
         type="button"
@@ -116,7 +127,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, PanelTopClose, PanelTopOpen } from 'lucide-vue-next'
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, PanelTopClose, PanelTopOpen, Pin } from 'lucide-vue-next'
 import useLoginStore from '@/stores/login/login'
 import useMainStore from '@/stores/main/main'
 import { useRoute, useRouter } from 'vue-router'
@@ -151,11 +162,17 @@ const props = defineProps({
   isMobileOpen: {
     type: Boolean,
     default: false
+  },
+  // 侧栏是否固定(图钉): 状态由 main.vue 持有并持久化, 这里只显示 + 上报点击
+  isPinned: {
+    type: Boolean,
+    default: false
   }
 })
 
 // foldChange: 折叠按钮已从顶栏移到侧栏 logo 行, 由 main.vue 统一处理折叠状态
-const emit = defineEmits(['menuItemClick', 'foldChange'])
+// pinChange: 点图钉切换固定状态
+const emit = defineEmits(['menuItemClick', 'foldChange', 'pinChange'])
 
 
 const expandedMenus = ref([])
@@ -336,6 +353,32 @@ watch(currentRouteId, (newVal) => {
     overflow: hidden;
     text-overflow: ellipsis;
     user-select: none;
+  }
+}
+
+/* 图钉(固定侧栏): 与折叠按钮同款方块; 固定时只把图标填实并稍微加深一点, 不高亮不抢注意力(用户 2026-12-22) */
+.pin-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #9aa0a6;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-right: 4px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    background: #f1f3f4;
+    color: #202124;
+  }
+
+  &.is-on {
+    color: #5f6368;
   }
 }
 
