@@ -31,6 +31,9 @@ function normalizeConversion(item) {
     mid: item.MID,
     tid: item.TID,
     payout: item.Payout,
+    // 广告主订单号(2026-12-25 加): /cb?txid= 带来的订单号, gin 1.0.186 起落库。
+    // 只有 Sales 类型有(Lead 不写转化表), 老数据为 null。
+    txid: item.TxID,
     should_postback: item.ShouldPostback,
     block_reason: item.BlockReason, // 扣量原因代码(如 dedup/qdf_count); 未扣量为空
     block_note: item.BlockNote,     // 扣量中文说明(命中哪条规则)

@@ -239,6 +239,9 @@ const DEFAULT_COLUMNS = [
   { key: 'created_at', label: '上游回传时间', type: 'time', prop: 'created_at', minWidth: 180 },
   { key: 'advertiser', label: '广告主', type: 'names', nameKey: 'advertiser', prop: 'names.advertiser', minWidth: 110, salesOnly: true },
   { key: 'payout', label: 'payout', type: 'money', prop: 'payout', minWidth: 90 },
+  // 广告主订单号(2026-12-25 加): gin 1.0.186 起 /cb?txid= 落库, 实测为 32 位无横线 UUID。
+  // 仅 Sales 有(Lead 不写转化表); 老数据为 null 显示空。放在 payout 后——同属"广告主回传给我们的内容"。
+  { key: 'txid', label: '订单号txid', type: 'text', prop: 'txid', minWidth: 200, salesOnly: true },
   { key: 'system_click_id', label: 'system_click_id', type: 'filter', prop: 'system_click_id', filterKey: 'system_click_id', minWidth: 200, placeholder: 'system_click_id' },
   { key: 'media_click_id', label: 'media_click_id', type: 'filter', prop: 'media_click_id', filterKey: 'media_click_id', minWidth: 160, placeholder: 'media_click_id' },
   { key: 'path_code', label: 'code', type: 'filter', prop: 'path_code', filterKey: 'path_code', minWidth: 90, placeholder: 'code' },
@@ -337,7 +340,7 @@ function onPanelHidden() {
 // 鼠标移到第一行某个 th 右缘 8px 内 → col-resize 光标；按下拖动 → 反查列，新宽度写回 colWidths。
 // 列顺序（模板里的 el-table-column 顺序）与这里一一对应。
 const COLUMN_KEYS = [
-  'id', 'created_at', 'advertiser', 'payout', 'system_click_id', 'media_click_id',
+  'id', 'created_at', 'advertiser', 'payout', 'txid', 'system_click_id', 'media_click_id',
   'media', 'mid', 'tracker', 'tid', 'should_postback', 'block_reason', 'block_note',
   'posted_at', 'http_status_code',
   'media_postback_url', 'response_body'
