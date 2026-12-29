@@ -523,89 +523,25 @@ async function clickNextPage(page) {
 
 async function run() {
   let browser = null
+  let browserManager = null
 
   try {
+    // 复用正式的 BrowserManager，统一维护登录参数与新版 SSO 流程
+    const BrowserManager = require('./src/core/browser.js')
+    browserManager = new BrowserManager()
     console.log('[启动] 启动浏览器...')
-    browser = await puppeteer.launch({
-      executablePath: CONFIG.chromePath,
-      headless: CONFIG.headless,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-blink-features=AutomationControlled',
-        '--disable-web-security',
-        '--disable-features=IsolateOrigins,site-per-process',
-        `--window-size=${CONFIG.windowSize}`,
-        '--window-position=100,100'
-      ]
-    })
-
-    const page = await browser.newPage()
-
-
-    await page.evaluateOnNewDocument(() => {
-      Object.defineProperty(navigator, 'webdriver', { get: () => false })
-
-      window.chrome = {
-        runtime: {}
-      }
-
-      const originalQuery = window.navigator.permissions.query
-      window.navigator.permissions.query = (parameters) => (
-        parameters.name === 'notifications' ?
-          Promise.resolve({ state: Notification.permission }) :
-          originalQuery(parameters)
-      )
-    })
-
-
-    await page.setViewport({ width: windowWidth, height: windowHeight })
-    await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
-
+    await browserManager.launch()
+    browser = browserManager.browser
+    const page = browserManager.page
 
     console.log('[登录] 正在登录...')
-    await page.goto(CONFIG.loginUrl, { waitUntil: 'networkidle2', timeout: 60000 })
-    await sleep(3000)
-
-    await page.type('input[name="username"]', CONFIG.username)
-    await sleep(500)
-
-    const passwordInputs = await page.$$('input[type="password"]')
-    if (passwordInputs.length > 0) {
-      await passwordInputs[0].click()
-      await page.keyboard.type(CONFIG.password)
-    }
-
-    const loginClicked = await page.evaluate(() => {
-      const buttons = [...document.querySelectorAll('button')]
-      const btn = buttons.find(el => el.textContent.includes('Sign'))
-      if (btn) {
-        btn.click()
-        return true
-      }
-      return false
-    })
-
-    if (!loginClicked) {
-      await page.keyboard.press('Enter')
-    }
+    await browserManager.login()
     console.log('  ✅ 登录完成')
-    await sleep(8000)
 
-
-    console.log('[导航] 点击 "Advertiser Campaigns" 菜单...')
-    const menuClicked = await page.evaluate(() => {
-      const elements = [...document.querySelectorAll('a, button, span, div')]
-      const menu = elements.find(el => el.textContent && el.textContent.trim() === 'Advertiser Campaigns')
-      if (menu) {
-        menu.click()
-        return true
-      }
-      return false
-    })
-
-    if (menuClicked) console.log('  ✅ 已点击')
-    await sleep(5000)
+    console.log('[导航] 进入 Advertiser Campaigns 页面...')
+    await browserManager.navigateToCampaigns()
+    console.log('  ✅ 已进入 Campaigns 页面')
+    await sleep(3000)
 
 
     if (CONFIG.filterStatusSequence.length > 0) {

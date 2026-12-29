@@ -424,6 +424,53 @@ class PageParser {
   }
 
   /**
+   * 点击下一页并等待新一页的数据真正替换完成
+   * 原因：Angular 换页期间旧行仍留在 DOM 里，单看 tbody tr > 0 会立刻返回并读到上一页的数据
+   * @param {Page} page
+   * @param {string} keyword - 'campaign' 或 'source'
+   * @param {number} timeout - 超时时间（毫秒）
+   * @returns {Promise<{clicked: boolean, changed: boolean, rowCount?: number}>}
+   */
+  static async clickNextPageAndWait(page, keyword = 'campaign', timeout = 20000) {
+    const getSnapshot = () => page.evaluate(() => {
+      const active = [...document.querySelectorAll('button')]
+        .find(b => b.className && b.className.toString().includes('status-primary') && /^\d+$/.test(b.textContent.trim()))
+      const trs = [...document.querySelectorAll('tbody tr, tr.cdk-row')]
+      return {
+        pageNum: active ? active.textContent.trim() : '',
+        firstKey: trs[0] ? trs[0].textContent.trim() : '',
+        lastKey: trs.length ? trs[trs.length - 1].textContent.trim() : '',
+        rowCount: trs.length
+      }
+    })
+
+    const before = await getSnapshot()
+    const clicked = await this.clickNextPage(page)
+    if (!clicked) {
+      return { clicked: false, changed: false }
+    }
+
+    const startTime = Date.now()
+    while (Date.now() - startTime < timeout) {
+      await sleep(300)
+
+      const cur = await getSnapshot()
+      const pageNumChanged = cur.pageNum !== before.pageNum && cur.pageNum !== ''
+      const rowsChanged = cur.rowCount > 0 && (cur.firstKey !== before.firstKey || cur.lastKey !== before.lastKey)
+
+      if (pageNumChanged && rowsChanged) {
+        // 再等一小段让表格稳定，防止 Angular 二次渲染
+        await sleep(600)
+        const finalSnap = await getSnapshot()
+        return { clicked: true, changed: true, rowCount: finalSnap.rowCount }
+      }
+    }
+
+    logger.warning('点击下一页后等待数据更新超时（页面行内容未变化）')
+    return { clicked: true, changed: false }
+  }
+
+  /**
    * 点击下一页
    * @param {Page} page
    * @returns {Promise<boolean>}

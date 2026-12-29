@@ -10,6 +10,8 @@
     "trigger:bid": "node src/index.js trigger bid_adjust",
     "trigger:block": "node src/index.js trigger block",
     "trigger:budget": "node src/index.js trigger budget_boost",
+    "verify:bid": "node verify-bid.js",
+    "verify:bid:full": "node verify-bid-full.js",
     "test": "node test.js"
   },
   "dependencies": {

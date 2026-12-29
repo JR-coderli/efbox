@@ -27,6 +27,17 @@ class Navigator {
       totalPages: 0
     }
 
+    // 常驻模式下上一轮可能停在详情页或最后一页，先确保回到列表页第 1 页再开始
+    const onCampaignList = await this.page.evaluate(() =>
+      location.pathname.replace(/\/$/, '') === '/ad/campaigns'
+    ).catch(() => false)
+    if (!onCampaignList) {
+      logger.info('当前不在 Campaign 列表页，先返回 /ad/campaigns')
+      await PageParser.goBackToCampaigns(this.page)
+      await this.sleep(3000)
+    }
+    await PageParser.goToFirstPage(this.page)
+    await this.sleep(1000)
 
     await this._applyCampaignFilters()
 
@@ -130,16 +141,12 @@ class Navigator {
       const hasNext = await PageParser.hasNextPage(this.page)
       if (hasNext) {
         logger.info(`\n翻页到第 ${currentPageNum + 1} 页...`)
-        await PageParser.clickNextPage(this.page)
+        const nextPage = await PageParser.clickNextPageAndWait(this.page, 'campaign', 30000)
 
-
-        // 等待新一页数据加载完成，避免翻页后数据未到误读为 0 行
-        const nextPage = await PageParser.waitForTableDataLoaded(this.page, 30000, 'campaign')
-        if (nextPage.state === 'timeout') {
-          await this._saveFailureScreenshot(`campaign-page${currentPageNum + 1}-timeout`)
-          throw new Error(`第 ${currentPageNum + 1} 页 Campaign 数据加载超时，中止任务以避免漏跑后续 Campaign`)
+        if (!nextPage.changed || nextPage.rowCount === 0) {
+          await this._saveFailureScreenshot(`campaign-page${currentPageNum + 1}-stale`)
+          throw new Error(`第 ${currentPageNum + 1} 页 Campaign 数据翻页超时（未加载到新页数据），中止任务以避免重复或漏跑`)
         }
-        await this.sleep(500)
         currentPageNum++
       } else {
         logger.info('\n所有 Campaign 遍历完成')
@@ -274,8 +281,12 @@ class Navigator {
 
       const hasNext = await PageParser.hasNextPage(this.page)
       if (hasNext) {
-        await PageParser.clickNextPage(this.page)
-        await this.sleep(3000)
+        const sourceNext = await PageParser.clickNextPageAndWait(this.page, 'source', 20000)
+        if (!sourceNext.changed || sourceNext.rowCount === 0) {
+          logger.warning(`  第 ${currentPageNum + 1} 页 Source 翻页后数据未更新，跳过该 Campaign 剩余页`)
+          stats.errors++
+          break
+        }
         currentPageNum++
       } else {
         logger.info('  所有 Source 遍历完成')

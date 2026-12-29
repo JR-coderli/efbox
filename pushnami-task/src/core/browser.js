@@ -31,8 +31,7 @@ class BrowserManager {
           '--no-sandbox',
           '--disable-setuid-sandbox',
           '--disable-blink-features=AutomationControlled',
-          '--disable-web-security',
-          '--disable-features=IsolateOrigins,site-per-process',
+          // 注意：不能加 --disable-web-security，会导致 auth.pushnami.com 校验 Origin 失败(403 Origin not allowed)
           `--window-size=${CONFIG.browser.windowSize}`,
           '--window-position=100,100',
           // CentOS/Linux 必备参数：避免 /dev/shm 共享内存不足导致 Chrome 崩溃/挂起
@@ -74,13 +73,33 @@ class BrowserManager {
 
 
     await this.page.setViewport({ width: windowWidth, height: windowHeight })
-    await this.page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
+    // headless 默认 UA 带 HeadlessChrome 会被 auth.pushnami.com 拦截；用当前浏览器真实版本去掉 Headless 标识
+    const defaultUa = await this.browser.userAgent()
+    const cleanUa = defaultUa.replace(/HeadlessChrome/g, 'Chrome')
+    await this.page.setUserAgent(cleanUa)
 
     return this.page
   }
 
   /**
-   * 登录 Pushnami
+   * 判断当前是否已进入登录后的业务页面（URL 含 /ad/... 且侧边栏已渲染）
+   */
+  async _isAuthedAppPage() {
+    try {
+      return await this.page.evaluate(() => {
+        return location.hostname === 'ads.pushnami.com' &&
+          location.pathname.startsWith('/ad') &&
+          !!document.querySelector('nb-sidebar')
+      })
+    } catch (e) {
+      return false
+    }
+  }
+
+  /**
+   * 登录 Pushnami（新版 OIDC 流程）
+   * ads.pushnami.com/signin 只是引导页，会自动跳转到 login.pushnami.com/login 填表，
+   * 提交后经过 auth.pushnami.com/callback 换 token，最终跳回 ads.pushnami.com/ad/campaigns。
    */
   async login(retryCount = 0) {
     if (this.isLoggedIn) {
@@ -97,112 +116,130 @@ class BrowserManager {
 
       await this.page.goto(CONFIG.login.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
 
+      // 等待跳转到 SSO 登录表单；若已有会话 cookie 直接进入 /ad 页面则视为已登录。
+      // 用 Node 侧短轮询而非 page.waitForFunction：跨域跳转链中执行上下文频繁销毁，waitForFunction 偶发挂起至 CDP 超时。
+      let landingState = null
+      const waitFormStart = Date.now()
+      while (Date.now() - waitFormStart < 60000) {
+        const state = await this.page.evaluate(() => {
+          const u = document.querySelector('input[name="username"]')
+          const p = document.querySelector('input[type="password"]')
+          if (u && p && u.offsetParent !== null && p.offsetParent !== null) return 'form'
+          if (location.hostname === 'ads.pushnami.com' &&
+              location.pathname.startsWith('/ad') &&
+              document.querySelector('nb-sidebar')) {
+            return 'authed'
+          }
+          return null
+        }).catch(() => null)
 
-      await this.page.waitForSelector('input[name="username"]', { timeout: 10000 }).catch(() => {})
-      await this.sleep(2000)
-
-
-      const usernameInput = await this.page.$('input[name="username"]')
-      if (usernameInput) {
-        await usernameInput.click()
-        await this.sleep(200)
-        await this.page.keyboard.type(CONFIG.login.username)
-        logger.info('用户名已输入')
-      } else {
-        logger.warning('未找到用户名输入框')
-      }
-      await this.sleep(500)
-
-
-      const passwordInputs = await this.page.$$('input[type="password"]')
-      if (passwordInputs.length > 0) {
-        await passwordInputs[0].click()
-        await this.sleep(200)
-        await this.page.keyboard.type(CONFIG.login.password)
-        logger.info('密码已输入')
-      } else {
-        logger.warning('未找到密码输入框')
-      }
-      await this.sleep(500)
-
-
-      let loginClicked = false
-
-
-      const buttons = await this.page.$$('button')
-      for (const btn of buttons) {
-        const text = await this.page.evaluate(el => el.textContent, btn)
-        if (text && (text.includes('Sign In') || text.includes('Log In') || text.includes('Login'))) {
-          await btn.click()
-          loginClicked = true
-          logger.info(`已点击登录按钮: "${text.trim()}"`)
+        if (state) {
+          landingState = state
           break
+        }
+        await this.sleep(500)
+      }
+
+      if (landingState === 'authed' || await this._isAuthedAppPage()) {
+        logger.success(`已有有效会话，无需重新登录: ${this.page.url()}`)
+        this.isLoggedIn = true
+        return true
+      }
+
+      if (landingState !== 'form') {
+        throw new Error(`未等到 SSO 登录表单，当前页面: ${this.page.url()}`)
+      }
+
+      await this.sleep(500)
+
+      // 每次用 page.$ 现取句柄，避免跳转/重渲染导致旧句柄失效
+      const usernameInput = await this.page.$('input[name="username"]')
+      if (!usernameInput) {
+        throw new Error('未找到用户名输入框')
+      }
+      await usernameInput.click({ clickCount: 3 })
+      await this.page.keyboard.type(CONFIG.login.username, { delay: 30 })
+      logger.info('用户名已输入')
+      await this.sleep(300)
+
+      const passwordInput = await this.page.$('input[name="password"], input[type="password"]')
+      if (!passwordInput) {
+        throw new Error('未找到密码输入框')
+      }
+      await passwordInput.click({ clickCount: 3 })
+      await this.page.keyboard.type(CONFIG.login.password, { delay: 30 })
+      logger.info('密码已输入')
+      await this.sleep(300)
+
+      // 新登录页按钮是 "Sign in"（小写 i），优先用 submit 按钮
+      const submitBtn = await this.page.$('button[type="submit"]')
+      if (submitBtn) {
+        await submitBtn.click()
+        logger.info('已点击登录提交按钮')
+      } else {
+        const clicked = await this.page.evaluate(() => {
+          const btn = [...document.querySelectorAll('button')]
+            .find(b => /sign\s*in|log\s*in/i.test(b.textContent || ''))
+          if (btn) { btn.click(); return true }
+          return false
+        })
+        if (!clicked) {
+          await this.page.keyboard.press('Enter')
+          logger.info('未找到登录按钮，已按回车提交')
         }
       }
 
+      logger.success('登录请求已发送，等待 SSO 回调并进入后台...')
 
-      if (!loginClicked) {
-        logger.info('未找到登录按钮，尝试按回车')
-        await this.page.keyboard.press('Enter')
-        loginClicked = true
-      }
-
-      if (!loginClicked) {
-        throw new Error('无法点击登录按钮')
-      }
-
-      logger.success('登录请求已发送，等待页面跳转...')
-
-
-      const maxWaitTime = 30000 // 最多等待30秒
+      const maxWaitTime = 60000 // OAuth 回调 + token 交换 + Angular 路由跳转，给足 60 秒
       const startTime = Date.now()
       let loginSuccess = false
+      let lastErrorDetail = ''
 
       while (Date.now() - startTime < maxWaitTime) {
-        await this.sleep(1000)
+        await this.sleep(1500)
 
-        const currentUrl = this.page.url()
+        if (await this._isAuthedAppPage()) {
+          loginSuccess = true
+          break
+        }
 
-
-        if (!currentUrl.includes('signin') && !currentUrl.includes('login')) {
-
-          const checkResult = await this.page.evaluate(() => {
-
-            const errorElements = [...document.querySelectorAll('.error, .alert-danger, [class*="error"], .alert, [role="alert"]')]
-            const errors = errorElements.map(el => el.textContent).filter(t => t && t.trim())
-
-
-            const hasMainContent = document.querySelector('nb-sidebar, [class*="sidebar"], nav')
-
-            return {
-              hasError: errors.length > 0,
-              errors,
-              hasMainContent: !!hasMainContent
+        // 检查是否出现明确的登录/会话校验错误（避开 error_outline 图标等干扰）
+        const errState = await this.page.evaluate(() => {
+          const bodyText = document.body?.innerText || ''
+          if (/could not check your sign-in|couldn't open Pushnami Ads/i.test(bodyText)) {
+            return { fatal: true, message: 'Pushnami Ads could not check your sign-in（会话校验被拒绝，将清 cookie 重试）' }
+          }
+          if (location.hostname === 'login.pushnami.com') {
+            // 提交后若仍停在登录页且表单报错，提取可见错误提示
+            const candidates = [...document.querySelectorAll('[role="alert"], .alert, .error-message, .form-error, form .error')]
+            const texts = candidates
+              .filter(el => el.offsetParent !== null)
+              .map(el => (el.textContent || '').trim())
+              .filter(t => t && !/forgotten|sign in to/i.test(t))
+            if (texts.length > 0) {
+              return { fatal: true, message: `SSO 登录页报错: ${texts.join(' | ')}` }
             }
-          })
-
-          if (checkResult.hasError) {
-            logger.error(`登录失败，错误信息: ${checkResult.errors.join(', ')}`)
-            throw new Error('登录失败: ' + checkResult.errors.join(', '))
           }
+          return { fatal: false }
+        }).catch(() => ({ fatal: false }))
 
-          if (checkResult.hasMainContent) {
-            loginSuccess = true
-            break
-          }
+        if (errState.fatal) {
+          lastErrorDetail = errState.message
+          logger.error(errState.message)
+          throw new Error('登录失败: ' + lastErrorDetail)
         }
       }
 
       if (!loginSuccess) {
         const currentUrl = this.page.url()
         logger.warning(`登录超时，当前 URL: ${currentUrl}`)
-        throw new Error('登录超时，请检查网络或账号密码')
+        throw new Error(`登录超时（未进入后台 /ad 页面），当前 URL: ${currentUrl}`)
       }
 
       logger.success(`登录成功！当前页面: ${this.page.url()}`)
 
-
-      await this.sleep(3000)
+      await this.sleep(2000)
 
       this.isLoggedIn = true
       return true
@@ -210,28 +247,33 @@ class BrowserManager {
     } catch (error) {
       logger.error(`登录失败 (尝试 ${currentAttempt}): ${error.message}`)
 
+      try {
+        const fs = require('fs')
+        const path = require('path')
+        const dir = path.join(__dirname, '..', '..', 'logs', 'screenshots')
+        fs.mkdirSync(dir, { recursive: true })
+        await this.page.screenshot({ path: path.join(dir, `login-failed-attempt${currentAttempt}.png`) })
+      } catch (e) {
+        // 截图失败不影响重试
+      }
 
       if (retryCount < maxRetries) {
         logger.info(`准备重试登录...`)
         await this.sleep(2000)
 
-
         try {
+          // 先离开当前页，避免 SPA 内部定时跳转干扰下一次 goto
+          await this.page.goto('about:blank', { timeout: 10000 }).catch(() => {})
+
+          const client = await this.page.createCDPSession()
+          // 清除整个浏览器上下文的 cookie（SSO 会话 cookie 在 login.pushnami.com / auth.pushnami.com 域下，document.cookie 清不到）
+          await client.send('Network.clearBrowserCookies').catch(() => {})
+          await client.send('Storage.clearCookies').catch(() => {})
+          await client.detach().catch(() => {})
 
           await this.page.evaluate(() => {
-
-            document.cookie.split(";").forEach(c => {
-              document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
-            });
-          })
-
-
-          try {
-            const client = await this.page.createCDPSession()
-            await client.send('Network.clearBrowserCookies')
-          } catch (e) {
-
-          }
+            try { localStorage.clear(); sessionStorage.clear() } catch (e) {}
+          }).catch(() => {})
 
           logger.info('已清除 cookies，准备重试')
         } catch (e) {
@@ -251,61 +293,42 @@ class BrowserManager {
   async navigateToCampaigns() {
     logger.info('正在导航到 Advertiser Campaigns...')
 
-
-    await this.sleep(3000)
-
-    const menuClicked = await this.page.evaluate(() => {
-      const elements = [...document.querySelectorAll('a, button, span, div, nb-sidebar, nb-menu')]
-
-
-      let menu = elements.find(el => el.textContent && el.textContent.trim() === 'Advertiser Campaigns')
-      if (menu) {
-        menu.click()
-        return { success: true, method: 'exact' }
-      }
-
-
-      menu = elements.find(el => {
-        const text = el.textContent?.toLowerCase() || ''
-        return text.includes('advertiser') && text.includes('campaign')
-      })
-      if (menu) {
-        menu.click()
-        return { success: true, method: 'partial' }
-      }
-
-
-      menu = elements.find(el => {
-        const text = el.textContent?.trim() || ''
-        return text === 'Campaigns' || text === 'Campaign'
-      })
-      if (menu) {
-        menu.click()
-        return { success: true, method: 'campaigns_only' }
-      }
-
-
-      const visibleTexts = elements
-        .filter(el => el.textContent && el.textContent.trim().length > 0 && el.textContent.trim().length < 50)
-        .map(el => el.textContent.trim())
-        .slice(0, 20)
-
-      return { success: false, visibleTexts }
-    })
-
-    if (menuClicked.success) {
-      logger.success(`已导航到 Campaign 列表页 (${menuClicked.method})`)
-
-
+    // 若已经在列表页（登录成功后默认落在 /ad/campaigns），直接确认页面加载即可
+    if (await this._isAuthedAppPage() && new URL(this.page.url()).pathname.replace(/\/$/, '') === '/ad/campaigns') {
+      logger.success('当前已在 Campaign 列表页 (/ad/campaigns)')
       await this._waitForCampaignPageLoad()
       return true
     }
 
-    logger.warning('未找到 Advertiser Campaigns 菜单')
-    if (menuClicked.visibleTexts) {
-      logger.info(`页面上可见的菜单项: ${menuClicked.visibleTexts.join(', ')}`)
+    await this.sleep(2000)
+
+    // 优先点击精确的侧边栏链接，避免误点页面上同名的标题 div
+    const linkClicked = await this.page.evaluate(() => {
+      const link = document.querySelector('a[href="/ad/campaigns"]') ||
+        [...document.querySelectorAll('a')].find(a => (a.getAttribute('href') || '').endsWith('/ad/campaigns'))
+      if (link) {
+        link.click()
+        return true
+      }
+      return false
+    })
+
+    if (linkClicked) {
+      await this.sleep(2000)
+      await this._waitForCampaignPageLoad()
+      return true
     }
-    return false
+
+    // 兜底：直接按 URL 跳转
+    try {
+      const origin = new URL(this.page.url()).origin
+      await this.page.goto(`${origin}/ad/campaigns`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+      await this._waitForCampaignPageLoad()
+      return await this._isAuthedAppPage()
+    } catch (e) {
+      logger.warning(`跳转 /ad/campaigns 失败: ${e.message}`)
+      return false
+    }
   }
 
   /**
