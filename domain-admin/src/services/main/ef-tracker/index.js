@@ -135,8 +135,15 @@ export function getStatsGroup(params = {}) {
 // 8. 时间桶点击量统计 —— /query/stats/timeline（排查负载告警用）
 // params: bucket(1m/2m/5m默认/10m/15m/30m/1h)、start/end 或 date、tz、mid/tid/oid/lid/path_code
 // 返回 { tz, bucket, start, end, filters, count, list:[{ key(桶起点), clicks, u_clicks }] }，无数据桶返回 0
-export function getClicksTimeline(params = {}) {
-  return query('/query/stats/timeline', params)
+// timeout 30s（不是实例默认的 15s）：24h/7d 窗要去重聚合上百万行点击，后端已优化（COLLATE "C" +
+// 60s 缓存 + 服务端 25s 上限），但 B 机 IO 紧张时仍可能超过 15s。放宽到 30s 是为了确保能收到
+// 后端那个明确的 504 提示（"缩小时间范围"），而不是前端先断、只看到一个笼统的超时。
+// signal：可选 AbortSignal，调用方切参数/离开页面时取消在途请求（后端 ctx 跟着取消，不白烧 DB）。
+export function getClicksTimeline(params = {}, signal) {
+  return queryRequest
+    .get('/query/stats/timeline', { params, timeout: 30000, ...(signal ? { signal } : {}) })
+    .then((res) => res.data)
+    .catch((err) => Promise.reject(err))
 }
 
 // 批量替换 LP url 子串（域名迁移/路径改写）。POST 到外部系统（与 /query 同 host）。

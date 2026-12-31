@@ -1533,6 +1533,10 @@ onUnmounted(() => {
   window.removeEventListener('scroll', onBodyScrollCloseSuggest, true)
   document.body.style.overflowX = prevBodyOverflowX
   unbindHeaderDrag()
+  if (timelineAbort) {
+    timelineAbort.abort() // 离开页面时取消在途的时间线请求(后端 ctx 跟着取消, 不白烧 DB)
+    timelineAbort = null
+  }
   if (timelineChart) {
     timelineChart.dispose()
     timelineChart = null
@@ -1649,20 +1653,33 @@ function timelineWindow() {
   return { start: fmt(new Date(now.getTime() - 24 * 60 * 60 * 1000)), end: fmt(now) }
 }
 
+// 请求代次 + 取消：24h/7d 窗的聚合要跑几秒，用户在这期间连点「切桶/切范围/切 LP 开关」会叠出
+// 多条并发查询（后端各跑各的，慢的那条最后回来还会把新参数的图覆盖掉）。
+// seq 只认最后一次发起的响应；AbortController 取消上一个在途请求——后端用的是
+// c.Request.Context()，客户端一断查询立即取消，不会出现"前端不要了、DB 还在跑"。
+let timelineSeq = 0
+let timelineAbort = null
+
 async function loadTimeline() {
+  const { start, end } = timelineWindow()
+  const p = { bucket: timelineBucket.value, tz: 8, start, end } // 时间线固定 UTC+8，不随页面筛选区的 tz 走
+  if (timelineNeedLP.value) p.with_lp = 1
+  const seq = ++timelineSeq
+  if (timelineAbort) timelineAbort.abort()
+  timelineAbort = new AbortController()
   timelineLoading.value = true
   try {
-    const { start, end } = timelineWindow()
-    const p = { bucket: timelineBucket.value, tz: 8, start, end } // 时间线固定 UTC+8，不随页面筛选区的 tz 走
-    if (timelineNeedLP.value) p.with_lp = 1
-    const res = await getClicksTimeline(p)
+    const res = await getClicksTimeline(p, timelineAbort.signal)
+    if (seq !== timelineSeq) return // 已被更新的请求取代：丢弃，不覆盖新图
     timelineData.value = res
     await nextTick()
     renderTimelineChart()
   } catch (error) {
+    // ERR_CANCELED = 自己取消的；seq 过期 = 已被新请求取代。两种都不是错误，不弹提示。
+    if (error?.code === 'ERR_CANCELED' || seq !== timelineSeq) return
     ElMessage.error('时间线加载失败: ' + (error?.response?.data?.error || error?.message || '网络错误'))
   } finally {
-    timelineLoading.value = false
+    if (seq === timelineSeq) timelineLoading.value = false
   }
 }
 
